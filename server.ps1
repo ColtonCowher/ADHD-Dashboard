@@ -31,7 +31,7 @@ if (-not $NoBrowser) { Start-Process "http://localhost:$Port" }
 function Get-Rev { if (Test-Path $revFile) { [int](Get-Content $revFile -Raw) } else { 0 } }
 
 function Send($stream, [string]$status, [string]$type, [byte[]]$body, [string]$extra = '') {
-  $head = "HTTP/1.1 $status`r`nContent-Type: $type`r`nContent-Length: $($body.Length)`r`nCache-Control: no-store`r`nContent-Security-Policy: default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; font-src 'self'; connect-src 'self'; img-src 'self' data:; base-uri 'none'; form-action 'none'; frame-ancestors 'none'`r`nX-Content-Type-Options: nosniff`r`nConnection: close`r`n$extra`r`n"
+  $head = "HTTP/1.1 $status`r`nContent-Type: $type`r`nContent-Length: $($body.Length)`r`nCache-Control: no-store`r`nContent-Security-Policy: default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; font-src 'self'; connect-src 'self'; img-src 'self' data:; manifest-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'`r`nX-Content-Type-Options: nosniff`r`nConnection: close`r`n$extra`r`n"
   $hb = [System.Text.Encoding]::ASCII.GetBytes($head)
   $stream.Write($hb, 0, $hb.Length)
   if ($body.Length) { $stream.Write($body, 0, $body.Length) }
@@ -88,7 +88,7 @@ function Handle($client) {
   $req = Read-Request $stream
   if (-not $req) { return }
   # Same check as server.py: stops a malicious website reaching the dashboard through your browser.
-  if ($req.Headers['host'] -notmatch '^([\d.]+|[a-z0-9-]+(\.(local|lan|internal|home\.arpa))?)(:\d+)?$') { Send $stream '403 Forbidden' 'text/plain' $utf8.GetBytes('Open the dashboard by its IP address'); return }
+  if ($req.Headers['host'] -notmatch '^([\d.]+|[a-z0-9-]+(\.(local|lan|internal|home\.arpa))?)(:\d+)?$') { Send $stream '403 Forbidden' 'text/plain' $utf8.GetBytes('Open Today by its IP address'); return }
   $json = 'application/json; charset=utf-8'
   switch -Regex ("$($req.Method) $($req.Path)") {
     '^GET /(index\.html)?$' {
@@ -104,6 +104,15 @@ function Handle($client) {
       else { Send $stream '404 Not Found' 'text/plain' $utf8.GetBytes('Not found') }
       break
     }
+    '^GET /assets/icons/([a-z0-9-]+\.png)$' {
+      $f = Join-Path $PSScriptRoot "assets\icons\$($Matches[1])"
+      if (Test-Path $f) { Send $stream '200 OK' 'image/png' ([System.IO.File]::ReadAllBytes($f)) }
+      else { Send $stream '404 Not Found' 'text/plain' $utf8.GetBytes('Not found') }
+      break
+    }
+    '^GET /manifest\.webmanifest$' {
+      Send $stream '200 OK' 'application/manifest+json' $utf8.GetBytes('{"name":"Today","short_name":"Today","start_url":"/","background_color":"#eef0ec","theme_color":"#eef0ec","icons":[{"src":"/assets/icons/icon-192.png","sizes":"192x192","type":"image/png"},{"src":"/assets/icons/icon-512.png","sizes":"512x512","type":"image/png"},{"src":"/assets/icons/icon-maskable-512.png","sizes":"512x512","type":"image/png","purpose":"maskable"}]}'); break
+    }
     '^GET /api/data$' {
       $body = if (Test-Path $dataFile) { [System.IO.File]::ReadAllBytes($dataFile) } else { $utf8.GetBytes('null') }
       Send $stream '200 OK' $json $body "X-Rev: $(Get-Rev)`r`n"; break
@@ -117,7 +126,7 @@ function Handle($client) {
       try {
         $obj = $utf8.GetString($req.Body) | ConvertFrom-Json
         if (-not ($obj.PSObject.Properties.Name -contains 'tasks')) { throw 'no tasks' }
-      } catch { Send $stream '400 Bad Request' 'text/plain' $utf8.GetBytes('Not valid dashboard data'); break }
+      } catch { Send $stream '400 Bad Request' 'text/plain' $utf8.GetBytes('Not valid Today data'); break }
       $rev = Save-Data $req.Body
       Send $stream '200 OK' 'text/plain' $utf8.GetBytes([string]$rev) "X-Rev: $rev`r`n"; break
     }

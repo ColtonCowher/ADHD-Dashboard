@@ -1,4 +1,9 @@
-# ADHD Dashboard
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="assets/logo/today-horizontal-dark.svg">
+  <img src="assets/logo/today-horizontal-light.svg" alt="Today" width="260">
+</picture>
+
+# Today, an ADHD dashboard
 
 A simple, easy-to-use task planner focused on the needs of people with symptoms of ADHD. It's built around one rule: when you open it, you should know what to do next within five seconds.
 
@@ -14,6 +19,8 @@ Most to-do apps get harder to open the longer you ignore them. This one is desig
 - **One task at a time.** Opening a task fills the screen with it, its first tiny step and a focus timer.
 - **No guilt.** No streaks and no red overdue piles. Missed tasks quietly move back to Later.
 - **Adding a task takes only a title.** Days, repeats and time goals are optional.
+
+The logo is a small first step in front of a big climb. The step carries the color, because that's the part to do now.
 
 ## Features
 
