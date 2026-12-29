@@ -689,7 +689,7 @@ function morph(kind, id, draw) {
   const name = onNow => {
     const title = onNow ? $('#now-title') : cardTitle(id);
     const parts = { title, task: kind === 'stay' ? null : onNow ? $('.now') : title?.closest('li'), timer: kind === 'stay' && $('.timer, .focus'),
-      actions: kind === 'stay' && $('.now .actions'), stuck: kind === 'stay' && $('.stuck-link'), also: kind === 'stay' && $('#app > .section'), soon: $('#soonBox'), later: $('#laterBox') };
+      actions: kind === 'stay' && $('.now .actions'), stuck: kind === 'stay' && $('.stuck-link'), also: kind === 'stay' && $('#app > .section'), soonToday: $('#soonTodayBox'), soon: $('#soonBox'), later: $('#laterBox') };
     document.querySelectorAll('[style*="view-transition-name"]').forEach(el => { el.style.viewTransitionName = ''; });
     for (const k in parts) if (parts[k]) parts[k].style.viewTransitionName = k;
     if (title) title.style.width = 'fit-content'; // so the title scales by its text, not by its box
@@ -879,12 +879,13 @@ function render() {
     </section>`;
   }
 
-  if (soon.length) html += `<details class="later" id="soonBox">
-    <summary>Coming up <span class="count">${soon.length}</span></summary>
-    <ul class="rows">${soon.map(x => `<li class="row">
+  const soonBox = (id, name, tasks) => tasks.length ? `<details class="later" id="${id}">
+    <summary>${name} <span class="count">${tasks.length}</span></summary>
+    <ul class="rows">${tasks.map(x => `<li class="row">
       <button class="row-main" data-act="edit" data-id="${esc(x.id)}"><span class="row-title">${esc(x.title)}</span><span class="row-meta">${meta(x)}</span></button>
       <button class="ghost" data-act="totoday" data-id="${esc(x.id)}">${full ? 'Swap in' : 'To today'}</button></li>`).join('')}</ul>
-  </details>`;
+  </details>` : '';
+  html += soonBox('soonTodayBox', 'Coming up today', soon.filter(x => x.day === todayStr())) + soonBox('soonBox', 'Coming up on later days', soon.filter(x => x.day !== todayStr()));
   html += `<details class="later" id="laterBox" ${lat.length && !list.length ? 'open' : ''}>
     <summary>Later <span class="count">${lat.length}</span></summary>
     ${lat.length ? `<ul class="rows">${lat.map(x => `<li class="row">
@@ -894,7 +895,7 @@ function render() {
     ${addForm('later', 'Add to Later')}
   </details>`;
 
-  const open = ['#soonBox', '#laterBox'].filter(s => $(s)?.open);
+  const open = ['#soonTodayBox', '#soonBox', '#laterBox'].filter(s => $(s)?.open);
   $('#app').innerHTML = html;
   open.forEach(s => { if ($(s)) $(s).open = true; });
 }
@@ -1042,7 +1043,7 @@ function swapIn(id, outId) {
   const t = find(id), out = find(outId);
   if (t?.list !== 'later' || out?.list !== 'today') { render(); return; } // another device changed one of them
   moveTo(outId, 'later'); moveTo(id, 'today');
-  toast(`Swapped. "${out.title}" is in ${hasDay(out) ? 'Coming up' : 'Later'}.`);
+  toast(`Swapped. "${out.title}" is in ${!hasDay(out) ? 'Later' : out.day === todayStr() ? 'Coming up today' : 'Coming up on later days'}.`);
 }
 function openDump() {
   if ($('#dumpDlg').open) return;
