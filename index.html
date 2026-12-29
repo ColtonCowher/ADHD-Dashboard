@@ -442,6 +442,15 @@ dialog.dump-dlg { margin-top: 12vh; animation: none; }
   </div>
 </dialog>
 
+<dialog id="roomDlg" aria-labelledby="roomHead">
+  <div class="dlg">
+    <h2 id="roomHead">Which one can wait?</h2>
+    <p id="roomNote"></p>
+    <div class="way" style="border:0"><ul class="rows" id="roomList"></ul></div>
+    <div class="dlg-actions"><button class="btn quiet" type="button" data-act="close">Cancel</button></div>
+  </div>
+</dialog>
+
 <dialog id="sortDlg" aria-labelledby="sortHead">
   <div class="dlg">
     <h2 id="sortHead">Brain dump</h2>
@@ -874,14 +883,13 @@ function render() {
     <summary>Coming up <span class="count">${soon.length}</span></summary>
     <ul class="rows">${soon.map(x => `<li class="row">
       <button class="row-main" data-act="edit" data-id="${esc(x.id)}"><span class="row-title">${esc(x.title)}</span><span class="row-meta">${meta(x)}</span></button>
-      ${full ? '' : `<button class="ghost" data-act="totoday" data-id="${esc(x.id)}">To today</button>`}</li>`).join('')}</ul>
+      <button class="ghost" data-act="totoday" data-id="${esc(x.id)}">${full ? 'Swap in' : 'To today'}</button></li>`).join('')}</ul>
   </details>`;
   html += `<details class="later" id="laterBox" ${lat.length && !list.length ? 'open' : ''}>
     <summary>Later <span class="count">${lat.length}</span></summary>
-    ${lat.length && full ? `<p class="hint" style="margin:0 0 .5rem">Today is full. Finish one to bring more in.</p>` : ''}
     ${lat.length ? `<ul class="rows">${lat.map(x => `<li class="row">
       <button class="row-main" data-act="edit" data-id="${esc(x.id)}"><span class="row-title">${esc(x.title)}</span>${meta(x) ? `<span class="row-meta">${meta(x)}</span>` : ''}</button>
-      ${full ? '' : `<button class="ghost" data-act="totoday" data-id="${esc(x.id)}">To today</button>`}</li>`).join('')}</ul>`
+      <button class="ghost" data-act="totoday" data-id="${esc(x.id)}">${full ? 'Swap in' : 'To today'}</button></li>`).join('')}</ul>`
       : `<p class="hint">Nothing here. Things you're not doing today can wait here.</p>`}
     ${addForm('later', 'Add to Later')}
   </details>`;
@@ -1022,6 +1030,20 @@ function openStuck() {
   $('#swapList').innerHTML = choices.map(x => `<li class="row"><button class="row-main" data-act="swap" data-id="${esc(x.id)}"><span class="row-title">${esc(x.title)}</span>${x.step ? `<span class="row-meta">First step: ${esc(x.step)}</span>` : ''}</button></li>`).join('');
   $('#stuckDlg').showModal();
 }
+// Today is full: ask which of its tasks makes room for this one.
+function openRoom(id) {
+  const t = find(id); if (!t || t.list !== 'later') return;
+  $('#roomNote').textContent = `"${t.title}" will take its place in Today.`;
+  $('#roomList').innerHTML = today().map(x => `<li class="row"><button class="row-main" data-act="swapin" data-id="${esc(id)}" data-out="${esc(x.id)}"><span class="row-title">${esc(x.title)}</span>${x === nowTask() ? '<span class="row-meta">You\'re on it</span>' : ''}</button></li>`).join('');
+  $('#roomDlg').showModal();
+}
+function swapIn(id, outId) {
+  $('#roomDlg').close();
+  const t = find(id), out = find(outId);
+  if (t?.list !== 'later' || out?.list !== 'today') { render(); return; } // another device changed one of them
+  moveTo(outId, 'later'); moveTo(id, 'today');
+  toast(`Swapped. "${out.title}" is in ${hasDay(out) ? 'Coming up' : 'Later'}.`);
+}
 function openDump() {
   if ($('#dumpDlg').open) return;
   document.querySelectorAll('dialog[open]').forEach(d => d.close());
@@ -1080,7 +1102,8 @@ document.addEventListener('click', e => {
       pick(id); break;
     }
     case 'edit': openEdit(id, b.dataset.focus); break;
-    case 'totoday': moveTo(id, 'today'); break;
+    case 'totoday': today().length >= TODAY_MAX ? openRoom(id) : moveTo(id, 'today'); break;
+    case 'swapin': swapIn(id, b.dataset.out); break;
     case 'dump': openDump(); break;
     case 'settings': openSettings(); break;
     case 'close': b.closest('dialog').close(); break;
@@ -1156,7 +1179,7 @@ $('#editForm').addEventListener('submit', e => {
 $('#fMove').addEventListener('click', () => {
   const t = find(editingId); if (!t) return;
   const to = t.list === 'today' ? 'later' : 'today';
-  if (to === 'today' && today().length >= TODAY_MAX) { toast('Today has 3 already. Finish one or move one to Later first.'); return; }
+  if (to === 'today' && today().length >= TODAY_MAX) { $('#editDlg').close(); openRoom(editingId); return; }
   $('#editDlg').close(); moveTo(editingId, to);
   toast(to === 'later' ? 'Moved to Later.' : 'Moved to today.');
 });
