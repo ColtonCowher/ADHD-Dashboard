@@ -1,0 +1,1201 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
+<meta name="color-scheme" content="light dark">
+<meta name="theme-color" media="(prefers-color-scheme: light)" content="#eef0ec">
+<meta name="theme-color" media="(prefers-color-scheme: dark)" content="#121615">
+<title>Today</title>
+<style>
+@font-face {
+  font-family: "Newsreader"; font-style: normal; font-weight: 200 800; font-display: swap;
+  src: url("assets/fonts/newsreader-latin.woff2") format("woff2");
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+@font-face {
+  font-family: "Newsreader"; font-style: normal; font-weight: 200 800; font-display: swap;
+  src: url("assets/fonts/newsreader-latin-ext.woff2") format("woff2");
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+:root {
+  --bg: #eef0ec; --surface: #f8f9f6; --ink: #1b211e; --muted: #5c6560; --line: #d6dad3;
+  --accent: #2c47c9; --accent-ink: #ffffff; --accent-soft: #dfe4f8;
+  --serif: "Newsreader", "Sitka Banner","Sitka Display", ui-serif, "Iowan Old Style", "Palatino Linotype", Georgia, serif;
+  --sans: "Segoe UI Variable Text", "Segoe UI", system-ui, -apple-system, "Helvetica Neue", sans-serif;
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1); --ease-drawer: cubic-bezier(0.32, 0.72, 0, 1);
+  color-scheme: light;
+}
+:root[data-theme="dark"] {
+  --bg: #121615; --surface: #1a1f1e; --ink: #e6eae6; --muted: #9aa49f; --line: #2b3231;
+  --accent: #93a6ff; --accent-ink: #0d1330; --accent-soft: #232c4f; color-scheme: dark;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #121615; --surface: #1a1f1e; --ink: #e6eae6; --muted: #9aa49f; --line: #2b3231;
+    --accent: #93a6ff; --accent-ink: #0d1330; --accent-soft: #232c4f; color-scheme: dark;
+  }
+}
+
+* { box-sizing: border-box; }
+html { -webkit-tap-highlight-color: transparent; -webkit-text-size-adjust: 100%; overscroll-behavior: none; }
+body {
+  margin: 0; background: var(--bg); color: var(--ink);
+  font: 400 1.0625rem/1.55 var(--sans);
+  min-height: 100dvh;
+}
+button, a, [role="button"] { touch-action: manipulation; }
+button { font: inherit; color: inherit; user-select: none; -webkit-user-select: none; cursor: pointer; }
+input, select, textarea { font: inherit; font-size: max(16px, 1rem); color: inherit; }
+::selection { background: var(--accent-soft); color: var(--ink); }
+input { caret-color: var(--accent); }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; border-radius: 6px; }
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+
+.wrap {
+  max-width: 46rem; margin: 0 auto;
+  padding: calc(1.25rem + env(safe-area-inset-top, 0px)) clamp(1.25rem, 5vw, 2.5rem) calc(7rem + env(safe-area-inset-bottom, 0px));
+}
+
+/* Header */
+.top { display: flex; align-items: center; gap: .5rem; min-height: 2.75rem; }
+.date { margin: 0 auto 0 0; color: var(--muted); font-size: .95rem; white-space: nowrap; }
+.ghost, .icon {
+  white-space: nowrap;
+  background: none; border: 0; border-radius: 10px; padding: .5rem .75rem; color: var(--muted);
+  min-height: 2.75rem; transition: background-color 120ms ease, color 120ms ease, transform 120ms var(--ease-out);
+}
+.icon { width: 2.75rem; padding: 0; display: grid; place-items: center; }
+.ghost:active, .icon:active { transform: scale(.97); }
+kbd {
+  font: 500 .8rem var(--sans); border: 1px solid var(--line); border-bottom-width: 2px;
+  border-radius: 5px; padding: 0 .35rem; margin-left: .35rem; color: var(--muted);
+}
+.inbox-link { color: var(--accent); }
+
+.offline {
+  margin: 1rem 0 0; padding: .75rem 1rem; border-radius: 12px; background: var(--surface);
+  border: 1px solid var(--line); color: var(--muted); font-size: .95rem;
+}
+
+/* Now: the one bold thing on the page */
+.now { padding: clamp(2.5rem, 9vh, 5.5rem) 0 2.5rem; }
+.now-title {
+  font: 500 clamp(2.4rem, 7.2vw, 4.4rem)/1.04 var(--serif); letter-spacing: -0.015em;
+  margin: 0; overflow-wrap: anywhere; text-wrap: balance;
+  text-decoration: line-through; text-decoration-color: transparent; text-decoration-thickness: .06em;
+  transition: text-decoration-color 260ms var(--ease-out), opacity 260ms var(--ease-out);
+}
+.now-title:focus { outline: none; } /* only focused by code, for screen readers; not a control */
+.now-title.long { font-size: clamp(1.85rem, 5.2vw, 3.2rem); line-height: 1.1; }
+.finishing .now-title { text-decoration-color: currentColor; opacity: .45; }
+/* One-tap Done on today's tasks: a circle that ticks */
+.tick { flex: none; align-self: center; width: 2.75rem; height: 2.75rem; padding: 0; border: 0; background: none; display: grid; place-items: center; }
+.tick::before { content: ""; width: 1.5rem; height: 1.5rem; border: 2px solid var(--muted); border-radius: 50%; transition: background-color 120ms ease, border-color 120ms ease; }
+.tick svg { position: absolute; width: .9rem; height: .9rem; fill: none; stroke: var(--accent-ink); stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; opacity: 0; }
+.finishing .tick::before { background: var(--accent); border-color: var(--accent); }
+.finishing .tick svg { opacity: 1; }
+.pick-title, .row-title { transition: opacity 160ms ease; }
+.finishing :is(.pick-title, .row-title) { text-decoration: line-through; opacity: .45; }
+.pick-list .tick { margin-left: .5rem; }
+.pick-list .tick + .pick { padding-left: .4rem; }
+.row .tick { margin-left: -.6rem; }
+.area-tag { display: inline-block; margin-top: .9rem; color: var(--muted); font-size: .95rem; }
+.step {
+  margin: 2rem 0 0; padding: 1.1rem 1.25rem; background: var(--accent-soft); border-radius: 14px; max-width: 36rem;
+}
+.step-label { margin: 0 0 .2rem; color: var(--accent); font-weight: 600; font-size: .9rem; }
+.step-text { margin: 0; font-size: 1.3rem; line-height: 1.4; overflow-wrap: anywhere; }
+.step-add { margin-top: 1.75rem; padding-left: 0; color: var(--accent); }
+
+.actions { display: flex; flex-wrap: wrap; gap: .75rem; margin-top: 2rem; }
+.btn {
+  border: 1px solid var(--line); background: var(--surface); border-radius: 12px;
+  min-height: 3.25rem; padding: .7rem 1.4rem; font-weight: 600; font-size: 1.05rem;
+  transition: transform 120ms var(--ease-out), background-color 120ms ease, border-color 120ms ease;
+}
+.btn:active { transform: scale(.97); }
+.btn.primary { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
+.btn.quiet { background: none; border-color: transparent; color: var(--muted); }
+.btn:disabled { opacity: .5; cursor: default; }
+.on-it { margin: 1rem 0 0; color: var(--accent); font-weight: 600; }
+
+.stuck-link { margin-top: 1rem; padding-left: 0; color: var(--accent); }
+.focus { display: grid; grid-template-columns: repeat(4, 1fr); gap: .5rem; margin-top: 1.5rem; max-width: 26rem; color: var(--muted); }
+.focus > span, .focus .add { grid-column: 1 / -1; }
+.focus > .btn { border-color: transparent; color: var(--ink); }
+.focus .add { margin: 0; }
+.focus .add[hidden] { display: none; }
+.focus .add .btn { min-height: 3rem; padding: .4rem 1.1rem; }
+/* Timer: the disc empties clockwise, so time left is visible without reading */
+.timer { display: flex; align-items: center; gap: 1.25rem; margin-top: 1.75rem; }
+.disc { flex: none; width: 6.5rem; height: 6.5rem; border-radius: 50%; background: conic-gradient(var(--accent-soft) calc(100% - var(--left)), var(--accent) 0); }
+.timer p { margin: 0; color: var(--muted); }
+.timer .clock { color: var(--ink); font-size: 2.5rem; font-weight: 600; line-height: 1.1; font-variant-numeric: tabular-nums; }
+.timer .ghost { padding-left: 0; }
+/* Pick list (no Now chosen) */
+.pick-list { list-style: none; margin: 2rem 0 0; padding: 0; display: grid; gap: .75rem; }
+.pick-list li { display: flex; align-items: stretch; gap: .25rem; background: var(--surface); border-radius: 16px; border: 1px solid var(--line); }
+.pick {
+  flex: 1; min-width: 0; text-align: left; background: none; border: 0; padding: 1.1rem 1.25rem; border-radius: 16px;
+  transition: transform 120ms var(--ease-out);
+}
+.pick:active { transform: scale(.985); }
+.pick-title { display: block; font: 500 1.45rem/1.25 var(--serif); overflow-wrap: anywhere; }
+.pick-meta { display: block; margin-top: .3rem; color: var(--muted); font-size: .95rem; overflow-wrap: anywhere; }
+.done-note { margin: 1.5rem 0 0; color: var(--muted); }
+
+/* Sections below Now */
+.section { padding-top: 2rem; border-top: 1px solid var(--line); margin-top: 1rem; }
+.section h2 { font: 500 1.35rem/1.3 var(--serif); margin: 0 0 .75rem; }
+.rows { list-style: none; margin: 0; padding: 0; }
+.row { display: flex; align-items: center; gap: .5rem; padding: .35rem 0; border-bottom: 1px solid var(--line); }
+.row:last-child { border-bottom: 0; }
+.row-main { flex: 1; min-width: 0; text-align: left; background: none; border: 0; padding: .65rem 0; border-radius: 8px; }
+.row-title { display: block; overflow-wrap: anywhere; }
+.row-meta { display: block; color: var(--muted); font-size: .9rem; overflow-wrap: anywhere; }
+.row .ghost { flex: none; white-space: nowrap; }
+
+.add { display: flex; flex-wrap: wrap; gap: .5rem; margin-top: 1rem; }
+/* Adding a task: one quiet box. The options only appear once a title is typed, so adding stays a one-field job. */
+.composer { margin-top: 1rem; background: var(--surface); border: 1px solid var(--line); border-radius: 16px; transition: border-color 120ms ease, box-shadow 120ms ease; scroll-margin-bottom: 1.5rem; }
+.composer:focus-within { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
+.composer-top { display: flex; align-items: center; padding: .3rem .4rem .3rem 1rem; gap: .75rem; }
+.composer-top > svg { color: var(--accent); }
+.composer-top input { flex: 1; min-width: 0; min-height: 3rem; padding: 0; border: 0; background: none; outline: none; }
+.composer-top .btn { min-height: 2.75rem; padding: .4rem 1.15rem; font-size: 1rem; }
+.composer input[name="title"]:placeholder-shown + .btn, .composer:has(input[name="title"]:placeholder-shown) .opts { display: none; }
+input::placeholder { color: var(--muted); opacity: 1; }
+body:has(.composer:focus-within) .fab { display: none; }
+
+/* Options: small buttons under a new task, full rows in Edit. Both open the same panels in place. */
+svg.i { flex: none; width: 1.2rem; height: 1.2rem; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.opts button { border: 0; background: none; }
+.opts-chips { display: flex; flex-wrap: wrap; gap: .4rem; padding: 0 .6rem .6rem; }
+.chip { display: inline-flex; align-items: center; gap: .45rem; min-height: 2.75rem; padding: .3rem .85rem .3rem .7rem; border-radius: 99px; color: var(--muted); font-size: .95rem; }
+.opts .chip { background: var(--bg); }
+.opts .chip.set { background: var(--accent-soft); color: var(--accent); font-weight: 600; }
+.chip[aria-expanded="true"] { box-shadow: inset 0 0 0 1.5px var(--accent); color: var(--ink); }
+.opts-rows { border-block: 1px solid var(--line); margin-bottom: 1.25rem; }
+.opt-row { display: flex; align-items: center; gap: .75rem; width: 100%; min-height: 3.25rem; padding: .4rem 0; text-align: left; }
+.opt-row + .panel { padding-inline: 0; }
+.opts-rows > :not(:first-child).opt-row { border-top: 1px solid var(--line); border-radius: 0; }
+.opt-row > svg:first-child { color: var(--muted); }
+.opt-val { margin-left: auto; min-width: 0; text-align: right; color: var(--muted); overflow-wrap: anywhere; }
+.opt-row.set .opt-val { color: var(--accent); font-weight: 600; }
+.opt-row .turn { width: 1rem; color: var(--muted); transition: transform 160ms var(--ease-out); }
+.opt-row[aria-expanded="true"] .turn { transform: rotate(180deg); }
+.panel { padding: .35rem .85rem .85rem; }
+.panel.enter { animation: panel-in 200ms var(--ease-out); }
+@keyframes panel-in { from { opacity: 0; transform: translateY(-6px); } }
+.grid { display: grid; gap: .4rem; grid-template-columns: repeat(var(--cols, 3), minmax(0, 1fr)); max-width: 26rem; }
+.grid button, .focus .btn { min-height: 2.75rem; padding: .25rem; border-radius: 10px; font-size: 1rem; font-weight: 500; font-variant-numeric: tabular-nums; }
+.opts .grid button { background: var(--bg); }
+.opts :is(.grid, .cal) button[aria-pressed="true"] { background: var(--accent); color: var(--accent-ink); font-weight: 600; }
+.grid button:disabled { opacity: .45; cursor: default; }
+.panel :is(.grid, .cal) button { transition: background-color 120ms ease, transform 120ms var(--ease-out); }
+.panel :is(.grid, .cal) button:not(:disabled):active { transform: scale(.95); }
+.cal { max-width: 26rem; margin: .9rem 0 0; }
+.cal-head { display: flex; align-items: center; }
+.cal-head b { margin-right: auto; padding-left: .5rem; font: 500 1.25rem/1.2 var(--serif); }
+.cal-head button { width: 2.75rem; height: 2.75rem; display: grid; place-items: center; border-radius: 50%; color: var(--muted); }
+.cal-head button:disabled { opacity: .3; cursor: default; }
+.cal-days { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); justify-items: center; }
+.cal-days span { padding: .2rem 0 .35rem; color: var(--muted); font-size: .85rem; }
+.cal-days button { width: 100%; max-width: 2.75rem; height: 2.75rem; padding: 0; border-radius: 50%; font-variant-numeric: tabular-nums; }
+.cal-days button:disabled { color: var(--muted); opacity: .45; cursor: default; }
+.cal-days .is-today { font-weight: 700; color: var(--accent); }
+.read { display: flex; align-items: baseline; gap: .75rem; max-width: 26rem; margin: 1rem 0 .6rem; }
+.panel > .read:first-child { margin-top: .25rem; }
+.read input { flex: 1; min-width: 0; padding: .1rem 0; border: 0; border-bottom: 1.5px solid var(--line); border-radius: 0; background: none; outline: none; font: 500 1.6rem/1.3 var(--serif); font-variant-numeric: lining-nums tabular-nums; }
+.read input:focus { border-color: var(--accent); }
+.read input::placeholder { color: var(--muted); }
+.clear { min-height: 2.75rem; padding: .3rem .2rem; color: var(--muted); font-size: .95rem; text-decoration: underline; text-underline-offset: .2em; }
+.panel > .clear { margin-top: .4rem; }
+.panel > .clear[style] { display: none; }
+
+/* Back to the list */
+.back { display: inline-flex; align-items: center; gap: .35rem; min-height: 2.75rem; margin: .75rem 0 0 -.6rem; padding: .3rem .9rem .3rem .5rem; border: 0; border-radius: 99px; background: none; color: var(--accent); font-weight: 600; transition: background-color 120ms ease; }
+.back ~ .now { padding-top: clamp(1.25rem, 5vh, 3rem); }
+.live { color: var(--accent); font-weight: 600; font-variant-numeric: tabular-nums; }
+.next { display: block; width: 100%; text-align: left; margin-top: 1rem; padding: .6rem 0; background: none; border: 0; border-radius: 8px; color: var(--muted); overflow-wrap: anywhere; }
+.next b { color: var(--ink); font-weight: 600; }
+.next span { color: var(--accent); }
+.goal { margin: 1.25rem 0 0; max-width: 36rem; color: var(--muted); }
+.goal p { margin: 0 0 .5rem; font-variant-numeric: tabular-nums; }
+.goal-bar { height: .5rem; border-radius: 99px; background: var(--accent-soft); overflow: hidden; }
+.goal-bar span { display: block; height: 100%; border-radius: inherit; background: var(--accent); }
+.add input, .field input, .dump input {
+  flex: 1; min-width: 0; min-height: 3rem; padding: .6rem .9rem; border-radius: 12px;
+  border: 1px solid var(--line); background: var(--surface); outline: none;
+}
+.add input:focus, .field input:focus, .dump input:focus { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
+.add .btn { min-height: 3rem; padding: .5rem 1.1rem; }
+.hint { color: var(--muted); font-size: .95rem; margin: .75rem 0 0; }
+
+details.later { margin-top: 2.5rem; }
+details.later summary {
+  cursor: pointer; list-style: none; display: inline-flex; align-items: center; gap: .5rem;
+  font: 500 1.35rem/1.3 var(--serif); min-height: 2.75rem;
+}
+details.later summary::-webkit-details-marker { display: none; }
+details.later summary::before { content: ""; width: .5rem; height: .5rem; border-right: 2px solid var(--muted); border-bottom: 2px solid var(--muted); transform: rotate(-45deg); transition: transform 160ms var(--ease-out); }
+details.later[open] summary::before { transform: rotate(45deg); }
+.count { color: var(--muted); font: 400 1rem var(--sans); }
+
+/* Floating brain-dump button on touch screens */
+.fab {
+  position: fixed; right: max(1rem, env(safe-area-inset-right, 0px)); bottom: calc(1rem + env(safe-area-inset-bottom, 0px));
+  background: var(--ink); color: var(--bg); border: 0; border-radius: 999px; padding: .9rem 1.3rem; font-weight: 600;
+  box-shadow: 0 6px 24px -8px rgb(0 0 0 / .35); transition: transform 120ms var(--ease-out);
+}
+.fab:active { transform: scale(.96); }
+@media (hover: hover) and (pointer: fine) {
+  .fab { display: none; }
+  .ghost:hover, .icon:hover { background: var(--surface); color: var(--ink); }
+  .inbox-link:hover, .stuck-link:hover { color: var(--accent); }
+  .btn:not(:disabled):hover { border-color: var(--muted); }
+  .btn.primary:not(:disabled):hover { filter: brightness(1.08); border-color: var(--accent); }
+  .btn.quiet:hover { color: var(--ink); border-color: transparent; }
+  .back:hover { background: var(--accent-soft); }
+  .chip:hover, .opt-row:hover .opt-val { color: var(--ink); }
+  .panel :is(.grid, .cal) button:not(:disabled, [aria-pressed="true"]):hover { background: var(--accent-soft); }
+  .clear:hover { color: var(--ink); }
+  .tick:hover::before { border-color: var(--accent); }
+  .pick-list li:hover { border-color: var(--muted); }
+}
+@media (pointer: coarse) { .kbd-only { display: none; } }
+
+/* Opening a task (View Transitions): the card grows into the Now screen, its title grows with it, and the rest cross-fades.
+   morph() in the script names the parts: task = card or Now screen, title, timer = length buttons or disc, and what sits below. */
+::view-transition { pointer-events: none; } /* never make a tap wait for the animation */
+::view-transition-group(*) { animation-duration: 500ms; animation-timing-function: var(--ease-drawer); }
+/* Own fades: the built-in ones also blend by adding light, which flashes white here. */
+::view-transition-old(*) { animation-name: morph-out; animation-duration: 120ms; animation-timing-function: ease; }
+::view-transition-new(*) { animation-name: morph-in; animation-duration: 240ms; animation-delay: 90ms; animation-timing-function: ease; }
+@keyframes morph-out { to { opacity: 0; } }
+@keyframes morph-in { from { opacity: 0; } }
+::view-transition-old(root) { animation: none; } /* stays put underneath, so the page never dims */
+::view-transition-new(root) { animation-duration: 200ms; animation-delay: 0ms; }
+::view-transition-old(title) { animation: none; opacity: 0; } /* one title that grows; two would ghost when they wrap differently */
+::view-transition-new(title) { animation: none; }
+::view-transition-image-pair(task) { overflow: clip; border-radius: 16px; animation: card-opens 500ms var(--ease-drawer) both; }
+[data-morph="close"]::view-transition-image-pair(task) { animation-name: card-closes; } /* not "reverse": the fades inside would inherit it */
+@keyframes card-opens { from, 25% { background-color: var(--surface); } to { background-color: transparent; } }
+@keyframes card-closes { from { background-color: transparent; } 40%, to { background-color: var(--surface); } }
+
+/* Dialogs */
+dialog {
+  border: 0; padding: 0; background: var(--surface); color: var(--ink); border-radius: 20px;
+  width: min(32rem, calc(100vw - 2rem)); max-height: calc(100dvh - 3rem);
+  box-shadow: 0 30px 80px -20px rgb(0 0 0 / .45); overflow: hidden;
+}
+dialog::backdrop { background: rgb(10 14 13 / .45); }
+dialog[open] { animation: pop 200ms var(--ease-out); }
+@keyframes pop { from { opacity: 0; transform: scale(.97); } }
+.dlg { padding: 1.5rem; overflow-y: auto; overscroll-behavior: contain; max-height: calc(100dvh - 3rem); }
+.dlg h2 { font: 500 1.6rem/1.2 var(--serif); margin: 0 0 1rem; }
+.dlg p { margin: 0 0 1rem; color: var(--muted); }
+.field { display: grid; gap: .35rem; margin-bottom: 1rem; }
+.field label { font-size: .95rem; color: var(--muted); }
+.field input { background: var(--bg); }
+.edit-more { display: flex; flex-wrap: wrap; margin: -.5rem 0 0 -1.4rem; }
+#editDlg .dlg-actions { margin-top: .5rem; }
+@media (min-height: 32rem) { #editDlg .dlg-actions { position: sticky; bottom: -1.5rem; margin-bottom: -1.5rem; padding: .75rem 0 1.25rem; background: var(--surface); border-top: 1px solid var(--line); } } /* Save stays in reach while the calendar is open */
+#editDlg #fTitle { min-height: 3.5rem; font: 500 1.35rem/1.3 var(--serif); }
+.dlg-actions { display: flex; flex-wrap: wrap; gap: .5rem; margin-top: 1.25rem; align-items: center; }
+.dlg-actions .push { margin-left: auto; }
+.danger { color: #b3261e; }
+:root[data-theme="dark"] .danger { color: #ffb4ab; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .danger { color: #ffb4ab; } }
+
+/* Brain dump: no animation, it's opened by keyboard many times a day */
+dialog.dump-dlg { margin-top: 12vh; animation: none; }
+.dump { padding: 1.25rem; }
+.dump input { width: 100%; font-size: 1.25rem; min-height: 3.5rem; background: var(--bg); }
+.dump-foot { display: flex; justify-content: space-between; margin-top: .6rem; color: var(--muted); font-size: .9rem; }
+
+.sort-list { list-style: none; padding: 0; margin: 0; }
+.sort-list li { padding: .85rem 0; border-bottom: 1px solid var(--line); }
+.sort-list li:last-child { border-bottom: 0; }
+.sort-text { margin: 0 0 .5rem; overflow-wrap: anywhere; color: var(--ink) !important; }
+.sort-btns { display: flex; flex-wrap: wrap; gap: .4rem; }
+.sort-btns .btn { min-height: 2.5rem; padding: .35rem .9rem; font-size: .95rem; }
+
+/* I'm stuck: three ways out, details open one at a time */
+.way { border-top: 1px solid var(--line); }
+.way summary { list-style: none; cursor: pointer; }
+.way summary::-webkit-details-marker { display: none; }
+.way-head { display: block; width: 100%; text-align: left; background: none; border: 0; padding: 1rem 0; border-radius: 8px; }
+.way-title { display: block; font: 500 1.35rem/1.3 var(--serif); }
+.way-note { display: block; color: var(--muted); font-size: .95rem; }
+.way .add { margin: 0 0 1.25rem; padding: 3px; }
+.way .add input { background: var(--bg); }
+.way .rows { padding-bottom: .75rem; }
+.way .row { padding: 0; margin-bottom: .5rem; border: 0; border-radius: 12px; background: var(--bg); }
+.way .row-main { padding: .75rem 1rem; border-radius: 12px; }
+#stuckDlg .btn.quiet { margin-left: -1.4rem; }
+
+.seg { display: inline-flex; background: var(--bg); border-radius: 12px; padding: 3px; border: 1px solid var(--line); }
+.seg button { border: 0; background: none; border-radius: 9px; padding: .45rem .9rem; color: var(--muted); }
+.seg button[aria-pressed="true"] { background: var(--surface); color: var(--ink); box-shadow: 0 1px 3px rgb(0 0 0 / .12); }
+.area-row { display: flex; gap: .5rem; margin-bottom: .5rem; }
+.area-row input { flex: 1; min-width: 0; min-height: 2.75rem; padding: .4rem .8rem; border-radius: 10px; border: 1px solid var(--line); background: var(--bg); }
+.set-block { padding: 1.1rem 0; border-top: 1px solid var(--line); }
+.set-block:first-of-type { border-top: 0; padding-top: 0; }
+.set-block h3 { margin: 0 0 .6rem; font-size: 1rem; }
+.addr { font-weight: 600; color: var(--ink); user-select: all; }
+
+.toast {
+  position: fixed; left: 50%; bottom: calc(5.5rem + env(safe-area-inset-bottom, 0px)); z-index: 10;
+  transform: translate(-50%, 8px); opacity: 0; pointer-events: none;
+  background: var(--ink); color: var(--bg); padding: .7rem 1.1rem; border-radius: 12px; width: max-content; max-width: min(28rem, calc(100vw - 2rem));
+  transition: opacity 200ms var(--ease-out), transform 200ms var(--ease-out);
+}
+.toast.show { opacity: 1; transform: translate(-50%, 0); }
+.toast:has(button) { display: flex; align-items: center; justify-content: space-between; }
+.toast button { pointer-events: auto; flex: none; margin: -.5rem -.5rem -.5rem .5rem; min-height: 2.75rem; padding: .25rem .75rem; border: 0; background: none; color: inherit; font-weight: 600; text-decoration: underline; text-underline-offset: .2em; }
+.toast:not(.show) button { display: none; }
+@media (hover: hover) and (pointer: fine) { .toast { bottom: 2rem; } }
+
+@media (max-width: 30rem) {
+  .now { padding-top: 2rem; }
+  .actions .btn { flex: 1 1 auto; padding: .7rem .5rem; white-space: nowrap; }
+  .row .ghost { padding: .5rem; }
+  /* Edit slides up from the bottom, where thumbs are */
+  #editDlg { width: 100%; max-width: 100%; margin: auto 0 0; border-radius: 20px 20px 0 0; }
+  #editDlg[open] { animation: sheet 320ms var(--ease-drawer); }
+  #editDlg .dlg { padding: 1.25rem 1.25rem calc(1.25rem + env(safe-area-inset-bottom, 0px)); }
+  @keyframes sheet { from { transform: translateY(100%); } }
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before { transition-property: opacity, color, background-color, border-color, text-decoration-color !important; }
+  dialog[open], #editDlg[open], .panel.enter { animation-name: fade; }
+  @keyframes fade { from { opacity: 0; } }
+  .btn:active, .pick:active, .ghost:active, .icon:active, .fab:active { transform: none; }
+  .toast, .toast.show { transform: translate(-50%, 0); }
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <p class="date" id="date"></p>
+    <button class="ghost inbox-link" id="inboxBtn" hidden></button>
+    <button class="ghost kbd-only" data-act="dump">Brain dump<kbd>/</kbd></button>
+    <button class="icon" data-act="settings" aria-label="Settings">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>
+    </button>
+  </header>
+  <p class="offline" id="offline" hidden>Can't reach the dashboard server, so changes are only kept in this browser for now. They'll save to the server once it's back.</p>
+  <main id="app"></main>
+</div>
+<button class="fab" data-act="dump">Brain dump</button>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<dialog id="dumpDlg" class="dump-dlg" aria-label="Brain dump">
+  <form class="dump" id="dumpForm">
+    <input id="dumpInput" placeholder="What's on your mind?" autocomplete="off" enterkeyhint="done" maxlength="500" aria-label="Brain dump">
+    <div class="dump-foot"><span id="dumpCount">Press Enter to save. It goes to your brain dump to sort later.</span><span class="kbd-only">Esc to close</span></div>
+  </form>
+</dialog>
+
+<dialog id="editDlg" aria-labelledby="editHead">
+  <form class="dlg" id="editForm">
+    <h2 id="editHead" tabindex="-1" autofocus style="outline:0">Edit task</h2>
+    <div class="field"><label for="fTitle">Task</label><input id="fTitle" required maxlength="200" autocomplete="off"></div>
+    <div class="field"><label for="fStep">First tiny step <span>(optional)</span></label><input id="fStep" maxlength="200" autocomplete="off" placeholder="Something you could do in 2 minutes"></div>
+    <div class="opts opts-rows" data-opts="edit"></div>
+    <div class="edit-more">
+      <button class="btn quiet" type="button" id="fMove"></button>
+      <button class="btn quiet danger" type="button" id="fDelete">Delete</button>
+    </div>
+    <div class="dlg-actions">
+      <button class="btn primary" type="submit">Save</button>
+      <button class="btn quiet" type="button" data-act="close">Cancel</button>
+    </div>
+  </form>
+</dialog>
+
+<dialog id="stuckDlg" aria-labelledby="stuckHead">
+  <div class="dlg">
+    <h2 id="stuckHead">What would help?</h2>
+    <div class="way"><button class="way-head" type="button" data-act="two"><span class="way-title">Just 2 minutes</span><span class="way-note">Start a short timer. You can stop when it ends.</span></button></div>
+    <details class="way" name="way" id="shrinkWay">
+      <summary class="way-head"><span class="way-title">Make it smaller</span><span class="way-note">Write down only the first tiny step.</span></summary>
+      <form class="add" id="shrinkForm"><input id="shrinkInput" maxlength="200" autocomplete="off" enterkeyhint="done" placeholder="Like: open the document" aria-label="First tiny step"><button class="btn primary">Save</button></form>
+    </details>
+    <details class="way" name="way" id="swapWay">
+      <summary class="way-head"><span class="way-title">Swap it</span><span class="way-note" id="swapNote"></span></summary>
+      <ul class="rows" id="swapList"></ul>
+    </details>
+    <div class="dlg-actions"><button class="btn quiet" type="button" data-act="close">Cancel</button></div>
+  </div>
+</dialog>
+
+<dialog id="sortDlg" aria-labelledby="sortHead">
+  <div class="dlg">
+    <h2 id="sortHead">Brain dump</h2>
+    <p>Send each one to Today or Later, or let it go.</p>
+    <ul class="sort-list" id="sortList"></ul>
+    <div class="dlg-actions"><button class="btn" type="button" data-act="close">Close</button></div>
+  </div>
+</dialog>
+
+<dialog id="setDlg" aria-labelledby="setHead">
+  <div class="dlg">
+    <h2 id="setHead">Settings</h2>
+    <div class="set-block">
+      <h3>Appearance</h3>
+      <div class="seg" id="themeSeg" role="group" aria-label="Appearance">
+        <button type="button" data-theme="system">Match device</button><button type="button" data-theme="light">Light</button><button type="button" data-theme="dark">Dark</button>
+      </div>
+    </div>
+    <div class="set-block">
+      <h3>Life areas</h3>
+      <div id="areaList"></div>
+      <form class="add" id="areaAdd"><input placeholder="Add a life area" maxlength="40" aria-label="New life area" autocomplete="off"><button class="btn">Add</button></form>
+    </div>
+    <div class="set-block">
+      <h3>Open on your phone</h3>
+      <p id="phoneInfo">Looking up this computer's address…</p>
+    </div>
+    <div class="set-block">
+      <h3>Backup</h3>
+      <p>Your data is saved on the dashboard server, which keeps an automatic copy each day in its <b>data/backups</b> folder. You can also save a backup file yourself.</p>
+      <div class="dlg-actions" style="margin-top:0">
+        <button class="btn" type="button" data-act="backup">Download backup</button>
+        <label class="btn" style="display:inline-flex;align-items:center;cursor:pointer">Restore from backup<input type="file" id="restoreFile" accept=".json,application/json" class="sr-only"></label>
+      </div>
+    </div>
+    <div class="dlg-actions"><button class="btn" type="button" data-act="close">Done</button></div>
+  </div>
+</dialog>
+
+<dialog id="welcomeDlg" aria-labelledby="welHead">
+  <div class="dlg">
+    <h2 id="welHead">Welcome back</h2>
+    <p>Want a fresh start? Today's tasks move to Later. Nothing gets deleted.</p>
+    <div class="dlg-actions">
+      <button class="btn primary" type="button" data-act="fresh">Start fresh</button>
+      <button class="btn quiet" type="button" data-act="close">Keep things as they are</button>
+    </div>
+  </div>
+</dialog>
+
+<script>
+const TODAY_MAX = 3, AWAY_DAYS = 10, FOCUS_MIN = [5, 10, 15, 25, 45, 60, 90], GOAL_MIN = [15, 30, 45, 60, 90, 120, 180, 240, 360, 480];
+const START_AREAS = ['Work', 'School', 'Home', 'Personal'];
+const $ = s => document.querySelector(s);
+const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8); // randomUUID needs https, phones use plain http
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)');
+
+let S, rev = 0, saveTimer = null, editingId = null, deleteArmed = false;
+
+const seed = () => ({ v: 1, areas: START_AREAS.map(name => ({ id: uid(), name })), tasks: [], inbox: [], nowId: null, lastSeen: Date.now(), theme: 'system' });
+const valid = d => d && typeof d === 'object' && Array.isArray(d.tasks) && Array.isArray(d.areas) && Array.isArray(d.inbox);
+
+const today = () => S.tasks.filter(t => t.list === 'today');
+const later = () => S.tasks.filter(t => t.list === 'later' && !hasDay(t)).reverse();
+const upcoming = () => S.tasks.filter(t => t.list === 'later' && hasDay(t)).sort((a, b) => atTime(a) - atTime(b));
+const nowTask = () => S.tasks.find(t => t.id === S.nowId && t.list === 'today');
+const areaName = id => S.areas.find(a => a.id === id)?.name || '';
+const find = id => S.tasks.find(t => t.id === id);
+
+/* ---------- Saving ---------- */
+async function load() {
+  let local = null;
+  try { local = JSON.parse(localStorage.getItem('dash')); } catch {}
+  try {
+    const r = await fetch('/api/data', { cache: 'no-store' });
+    rev = +r.headers.get('X-Rev') || 0;
+    const d = await r.json();
+    // Unsaved browser changes win if nobody else saved since they were made.
+    const pending = valid(local) && localStorage.getItem('dashUnsaved') === String(rev);
+    S = pending ? local : valid(d) ? d : (valid(local) ? local : seed());
+    if (pending || !valid(d)) queueSave();
+  } catch {
+    S = valid(local) ? local : seed();
+    setOffline(true);
+  }
+}
+let autoSave = false;
+function save(auto = false) {
+  autoSave = auto && (autoSave || !saveTimer); if (!auto) S.lastSeen = Date.now(); // the page tidying itself isn't a visit
+  localStorage.setItem('dash', JSON.stringify(S));
+  localStorage.setItem('dashUnsaved', String(rev)); // cleared once the computer has it
+  queueSave();
+}
+function queueSave() { clearTimeout(saveTimer); saveTimer = setTimeout(push, 250); }
+async function push() {
+  saveTimer = null;
+  try {
+    const r = await fetch('/api/data', { method: 'PUT', headers: { 'Content-Type': 'application/json', 'X-Rev': String(rev) }, body: JSON.stringify(S) });
+    if (r.status === 409) {
+      rev = +r.headers.get('X-Rev') || 0;
+      const d = await r.json();
+      if (valid(d)) { S = d; localStorage.setItem('dash', JSON.stringify(S)); render(); if (!autoSave) toast('Your other device changed things, so this shows the latest. Try that last change again.'); }
+      else queueSave();
+    } else if (r.ok) {
+      rev = +(await r.text()) || rev; setOffline(false);
+      if (!saveTimer) localStorage.removeItem('dashUnsaved');
+    }
+    else setOffline(true);
+  } catch { setOffline(true); }
+}
+// Catch up with changes made on another device when this tab comes back into view.
+async function refresh() {
+  if (saveTimer || document.querySelector('dialog[open]')) return;
+  try {
+    const r = await fetch('/api/data', { cache: 'no-store' });
+    const newRev = +r.headers.get('X-Rev') || 0;
+    if (newRev !== rev) { const d = await r.json(); if (valid(d)) { rev = newRev; S = d; render(); } }
+    setOffline(false);
+  } catch { setOffline(true); }
+}
+function setOffline(on) {
+  $('#offline').hidden = !on;
+  if (on) { clearTimeout(saveTimer); saveTimer = setTimeout(push, 5000); } // keep retrying until the program is back
+}
+
+/* ---------- Actions ---------- */
+/* ---------- Days and times ---------- */
+// t.day is YYYY-MM-DD and t.time is HH:MM, both in local time. A task with a day waits in Coming up and joins Today on that day.
+const REMIND_MIN = [10, 0];
+const dayStr = (add = 0) => { const d = new Date(); d.setDate(d.getDate() + add); return d.toLocaleDateString('en-CA'); };
+const todayStr = () => dayStr();
+const hasDay = t => /^\d{4}-\d\d-\d\d$/.test(t.day || '');
+const atTime = t => new Date(`${t.day}T${t.time || '23:59'}`).getTime(); // no time: sorts after the timed ones
+const dayFor = (day, time) => day || (!time ? null : new Date(`${todayStr()}T${time}`) > new Date() ? todayStr() : dayStr(1)); // a time alone means the next time it's that o'clock
+const clockTime = t => new Date(atTime(t)).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
+const dayName = day => day === todayStr() ? 'Today' : day === dayStr(1) ? 'Tomorrow'
+  : new Date(`${day}T12:00`).toLocaleDateString([], day < dayStr(7) ? { weekday: 'long' } : { weekday: 'short', month: 'short', day: 'numeric' });
+const whenText = t => dayName(t.day) + (t.time ? `, ${clockTime(t)}` : '');
+/* ---------- Repeating ---------- */
+// There is only ever one open copy. Finishing it adds the next one, and a missed one rolls forward (see tidyDays), so they never pile up.
+// t.repeatOn: the weekday (0-6) for weekly, the day of the month (1-31) for monthly.
+const REPEATS = { day: 'Every day', weekday: 'Every weekday', week: 'Every week', month: 'Every month' };
+const noon = day => new Date(`${day}T12:00`);
+function fallsOn(t, d) {
+  if (t.repeat === 'day') return true;
+  if (t.repeat === 'weekday') return d.getDay() % 6 !== 0;
+  if (t.repeat === 'week') return d.getDay() === t.repeatOn;
+  return t.repeat === 'month' && d.getDate() === Math.min(t.repeatOn, new Date(d.getFullYear(), d.getMonth() + 1, 0).getDate()); // the 31st means the last day of a short month
+}
+function nextDay(t, after) {
+  const d = noon(after);
+  for (let i = 0; i < 31; i++) { d.setDate(d.getDate() + 1); if (fallsOn(t, d)) return d.toLocaleDateString('en-CA'); }
+  return null;
+}
+function setRepeat(t, kind) {
+  t.repeat = REPEATS[kind] ? kind : null; if (!t.repeat) return;
+  t.day ||= todayStr();
+  if (kind === 'weekday' && !fallsOn(t, noon(t.day))) t.day = nextDay(t, t.day);
+  t.repeatOn = kind === 'month' ? noon(t.day).getDate() : noon(t.day).getDay();
+}
+function addNext(t) { // t has just been finished
+  const day = t.repeat && nextDay(t, t.day > todayStr() ? t.day : todayStr()); if (!day) return null;
+  const next = { ...t, id: uid(), list: 'later', day, spent: 0, shelved: false, created: Date.now(), startedAt: null, doneAt: null, timerEnd: null };
+  t.repeat = null; S.tasks.push(next); return next;
+}
+// Daily ones start over each day; weekly and monthly ones wait in today until they're done, so a missed one isn't lost for a month.
+function rollForward(t) {
+  const now = todayStr(), daily = t.repeat === 'day' || t.repeat === 'weekday', working = t.id === S.nowId && t.startedAt;
+  t.day = daily && !working && !fallsOn(t, noon(now)) ? nextDay(t, now) : now; t.shelved = false;
+  if (daily && !working) t.spent = 0;
+  if (t.day > now && t.list === 'today') { stopWork(t); t.list = 'later'; if (S.nowId === t.id) S.nowId = null; }
+}
+// The one thing to show at the top: the soonest today or tomorrow. A timed task stays up for 15 minutes after it starts.
+const nextUp = () => S.tasks.filter(t => t.list !== 'done' && hasDay(t) && t.day >= todayStr() && t.day <= dayStr(1)
+  && !(t.day !== todayStr() && (t.repeat === 'day' || t.repeat === 'weekday')) // or it would say the same thing every evening
+  && (t.time ? atTime(t) > Date.now() - 15 * 60000 : t.day !== todayStr() || (t.list === 'later' && !t.shelved))).sort((a, b) => atTime(a) - atTime(b))[0];
+function nextText(t) {
+  const left = atTime(t) - Date.now();
+  if (t.day !== todayStr() || !t.time) return whenText(t).replace(/^T(?=o)/, 't');
+  return left <= 0 ? `now, ${clockTime(t)}` : `in ${dur(Math.ceil(left / 60000))}, at ${clockTime(t)}`;
+}
+// Brings today's tasks in and lets missed ones go back to Later. Returns whether anything moved.
+function tidyDays() {
+  const now = todayStr(), missed = []; let moved = false;
+  for (const t of S.tasks.filter(x => x.list !== 'done' && hasDay(x))) {
+    if (t.repeat && t.day < now) { rollForward(t); moved = true; }
+    if (t.day < now) {
+      t.day = t.time = null; moved = true;
+      if (t.id === S.nowId) continue; // never pull away what's being worked on
+      stopWork(t); t.list = 'later'; S.tasks = S.tasks.filter(x => x !== t); S.tasks.push(t); missed.push(t);
+    } else if (t.day === now && t.list === 'later' && !t.shelved && today().length < TODAY_MAX) { t.list = 'today'; moved = true; }
+  }
+  if (missed.length) toast(missed.length === 1 ? `"${missed[0].title}" was for an earlier day. It's in Later now.` : `${missed.length} tasks from earlier days are in Later now.`);
+  return moved;
+}
+const reminded = new Set();
+function tickDays() {
+  for (const t of S.tasks) if (t.list !== 'done' && t.time && hasDay(t)) for (const m of REMIND_MIN) {
+    const past = Date.now() - (atTime(t) - m * 60000), key = [t.id, t.day, t.time, m].join();
+    if (past >= 0 && past < 90000 && !reminded.has(key)) { reminded.add(key); chime(); toast(m ? `${t.title} in ${m} min.` : `It's time: ${t.title}`); }
+  }
+  const n = nextUp(), el = $('#nextWhen');
+  if (n && el && el.dataset.id === n.id) el.textContent = nextText(n);
+  if (document.hidden || !canRedraw()) return;
+  const moved = tidyDays(); if (moved) save(true);
+  if (moved || nextUp()?.id !== $('#nextWhen')?.dataset.id) redraw();
+}
+
+function addTask(title, list, { goal = null, day = null, time = null, repeat = null } = {}) {
+  title = title.trim(); if (!title) return false;
+  const when = { day }; setRepeat(when, repeat); day = when.day;
+  if (day) list = 'later'; // tidyDays brings it into Today if that's its day
+  if (list === 'today' && today().length >= TODAY_MAX) { list = 'later'; toast('Today already has 3, so this went to Later.'); }
+  S.tasks.push({ id: uid(), title, step: '', area: null, goal, spent: 0, ...when, time, list, created: Date.now(), startedAt: null, doneAt: null });
+  if (day) { tidyDays(); const t = S.tasks.at(-1); if (t.list === 'later') toast(`Saved for ${whenText(t).replace(/^T(?=o)/, 't')}.`); }
+  save(); return true;
+}
+function moveTo(id, list) {
+  const t = find(id); if (!t) return;
+  if (list === 'today' && today().length >= TODAY_MAX) { toast('Today has 3 already. Finish one or move one to Later first.'); return; }
+  stopWork(t); t.list = list; t.shelved = list === 'later' && t.day === todayStr(); // moved out by hand: don't bring it back today
+  if (list !== 'today' && S.nowId === id) S.nowId = null;
+  if (list === 'later') { S.tasks = S.tasks.filter(x => x !== t); S.tasks.push(t); } // newest in Later shows first
+  save(); render();
+}
+/* ---------- Motion: a tapped card opens into the Now screen, and closes back into its card on Not now ---------- */
+let morphing = null;
+const cardTitle = id => [...document.querySelectorAll('#app [data-act="pick"]')].find(b => b.dataset.id === id)?.firstElementChild;
+// Redraws the page with `draw`, animating from what's on screen now. `id` is the task being opened or closed.
+// `kind` is open, close or stay (same screen, such as a timer starting).
+function morph(kind, id, draw) {
+  if (reduceMotion.matches || !document.startViewTransition) {
+    draw(); $('.now')?.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 180, easing: 'ease' }); return;
+  }
+  const name = onNow => {
+    const title = onNow ? $('#now-title') : cardTitle(id);
+    const parts = { title, task: kind === 'stay' ? null : onNow ? $('.now') : title?.closest('li'), timer: kind === 'stay' && $('.timer, .focus'),
+      actions: kind === 'stay' && $('.now .actions'), stuck: kind === 'stay' && $('.stuck-link'), also: kind === 'stay' && $('#app > .section'), soon: $('#soonBox'), later: $('#laterBox') };
+    document.querySelectorAll('[style*="view-transition-name"]').forEach(el => { el.style.viewTransitionName = ''; });
+    for (const k in parts) if (parts[k]) parts[k].style.viewTransitionName = k;
+    if (title) title.style.width = 'fit-content'; // so the title scales by its text, not by its box
+  };
+  name(kind !== 'open'); document.documentElement.dataset.morph = kind;
+  const run = morphing = document.startViewTransition(() => { draw(); name(kind !== 'close'); });
+  run.ready.catch(() => {}); // a second tap skips the rest of this one, which is fine
+  run.finished.catch(() => {}).then(() => { if (morphing === run) morphing = null; });
+}
+const toTop = () => { scrollTo(0, 0); $('#now-title')?.focus({ preventScroll: true }); };
+// Going back to the list leaves a started task (and its timer) running; `home` only says which screen this device shows.
+// Opening a task adds a history step, so the phone's back gesture returns to the list instead of leaving the page.
+let home = false;
+function goHome() {
+  const t = nowTask(); if (!t || home) return;
+  if (t.startedAt) home = true; else { S.nowId = null; save(); }
+  morph('close', t.id, () => { render(); toTop(); });
+}
+const back = () => history.state?.now ? history.back() : goHome();
+const leftNow = () => { if (history.state?.now) history.back(); }; // the screen already changed: just drop the history step
+addEventListener('popstate', e => { if (!e.state?.now) goHome(); });
+function pick(id) {
+  const prev = nowTask(); if (prev && prev.id !== id) stopWork(prev);
+  S.nowId = id; home = false; save(); if (!history.state?.now) history.pushState({ now: 1 }, '');
+  morph('open', id, () => { render(); toTop(); });
+}
+function notNow() {
+  const t = nowTask(); if (!t) return;
+  stopWork(t); S.nowId = null; save(); leftNow();
+  morph('close', t.id, () => { render(); toTop(); });
+  toast('Back in Today. Pick whatever feels doable.');
+}
+// A timer is stored on the task as its end time, so it survives a reload and shows on every device.
+function timerOf(t) {
+  if (!t?.startedAt || !t.timerEnd) return null;
+  const min = +t.timerMin || 1;
+  return { min, brk: !!t.timerBreak, left: Math.min(min * 60000, Math.max(0, t.timerEnd - Date.now())) };
+}
+// Time goals (minutes) are filled by focus timers. t.spent holds finished ones in ms; a timer still on the task is added live.
+const spentNow = t => { const tm = timerOf(t); return (+t.spent || 0) + (tm && !tm.brk ? tm.min * 60000 - tm.left : 0); };
+function endTimer(t) { t.spent = Math.round(spentNow(t)); t.timerEnd = null; } // call before a timer is cleared or replaced
+function stopWork(t) { endTimer(t); t.startedAt = null; }
+const dur = m => { const h = Math.floor(m / 60), r = m % 60; return !h ? `${r} min` : !r ? (h === 1 ? '1 hour' : `${h} hours`) : `${h} hr ${r} min`; };
+const goalText = t => { const done = Math.floor(spentNow(t) / 60000), goal = +t.goal; return done >= goal ? `${dur(done)} done. You reached your goal.` : done ? `${dur(done)} of ${dur(goal)}` : `Goal: ${dur(goal)}`; };
+const goalPct = t => `${Math.min(100, spentNow(t) / (+t.goal * 600))}%`;
+function startTimer(min, brk = false) {
+  const t = nowTask(); if (!t) return;
+  endTimer(t); t.startedAt ??= Date.now(); t.timerEnd = Date.now() + min * 60000; t.timerMin = min; t.timerBreak = brk; myTimer = t.timerEnd;
+  save(); morph('stay', t.id, () => { render(); $('#now-title').focus({ preventScroll: true }); });
+}
+let audio, rungFor = null, myTimer = null;
+// Browsers only allow sound after a tap, so the first one on the page switches it on.
+document.addEventListener('click', () => { try { audio ??= new AudioContext(); audio.resume(); } catch {} });
+function chime() { // two soft notes
+  if (!audio) return;
+  [660, 880].forEach((hz, i) => {
+    const at = audio.currentTime + i * .35, osc = audio.createOscillator(), vol = audio.createGain();
+    osc.frequency.value = hz; vol.gain.setValueAtTime(0, at);
+    vol.gain.linearRampToValueAtTime(.15, at + .03); vol.gain.exponentialRampToValueAtTime(.001, at + 1.2);
+    osc.connect(vol).connect(audio.destination); osc.start(at); osc.stop(at + 1.25);
+  });
+}
+const clock = ms => { const s = Math.ceil(ms / 1000); return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`; };
+const breakFor = min => min >= 90 ? 15 : min > 25 ? 10 : 5;
+const mins = n => n === 1 ? '1 minute' : `${n} minutes`;
+const discLeft = tm => `${tm.left / (tm.min * 60000) * 100}%`;
+const tabTitle = tm => { document.title = !tm ? 'Today' : tm.left ? `${clock(tm.left)} ${tm.brk ? 'break' : 'left'}` : tm.brk ? "Break's over" : "Time's up"; };
+function tick() {
+  const el = $('#clock'), t = nowTask(), tm = timerOf(t); if (!el || !tm) return;
+  el.textContent = clock(tm.left); $('#disc')?.style.setProperty('--left', discLeft(tm)); tabTitle(tm);
+  if (+t.goal && !home) { $('#goalText').textContent = goalText(t); $('#goalBar').style.width = goalPct(t); }
+  if (tm.left) return;
+  if (rungFor !== t.timerEnd) { rungFor = t.timerEnd; if (myTimer === t.timerEnd) chime(); /* only on the device that started it */ toast(tm.brk ? "Break's over." : `That's ${mins(tm.min)}.`); }
+  if (canRedraw()) redraw();
+}
+// Redrawing would wipe a half-typed task or an open dialog, so wait until they're finished.
+const canRedraw = () => !(morphing || $('.finishing') || document.activeElement.closest('#app input') || [...document.querySelectorAll('#app .composer input[name="title"]')].some(i => i.value) || document.querySelector('dialog[open]'));
+function redraw() {
+  const { act, id } = document.activeElement.dataset;
+  render(); if (act) [...document.querySelectorAll(`#app [data-act="${act}"]`)].find(b => b.dataset.id === id)?.focus();
+}
+// Marks a task done. The message offers Undo, since one tap is easy to do by accident.
+function complete(t) {
+  const { id, repeat } = t, wasNow = S.nowId === id;
+  endTimer(t); t.list = 'done'; t.doneAt = Date.now(); if (wasNow) S.nowId = null;
+  const next = addNext(t); save();
+  toast(next ? `Done. Nice work. Next one: ${dayName(next.day).replace(/^T(?=o)/, 't')}.` : 'Done. Nice work.', () => {
+    const x = find(id); if (!x) return;
+    x.list = 'today'; x.doneAt = null; if (repeat) x.repeat = repeat; if (wasNow && !nowTask()) S.nowId = id;
+    if (next) S.tasks = S.tasks.filter(y => y.id !== next.id);
+    save(); render(); toast('Back in Today.');
+  });
+}
+function quickDone(b) {
+  const li = b.closest('li'); if (li.classList.contains('finishing')) return;
+  li.classList.add('finishing');
+  setTimeout(() => {
+    const t = find(b.dataset.id); if (t && t.list !== 'done') complete(t);
+    render(); $('#now-title')?.focus({ preventScroll: true });
+  }, 350);
+}
+function finish() {
+  const t = nowTask(); if (!t) return;
+  $('.now').classList.add('finishing');
+  setTimeout(() => {
+    complete(t); leftNow(); morph('close', t.id, render);
+  }, reduceMotion.matches ? 0 : 420);
+}
+
+/* ---------- Rendering ---------- */
+function render() {
+  if (S.theme === 'system') delete document.documentElement.dataset.theme;
+  else document.documentElement.dataset.theme = S.theme;
+  const narrow = innerWidth < 480;
+  $('#date').textContent = new Date().toLocaleDateString(undefined, { weekday: narrow ? 'short' : 'long', month: narrow ? 'short' : 'long', day: 'numeric' });
+  const n = S.inbox.length;
+  $('#inboxBtn').hidden = !n;
+  $('#inboxBtn').textContent = n === 1 ? 'Sort 1 thought' : `Sort ${n} thoughts`;
+
+  const active = nowTask(); if (!active) home = false;
+  const t = home ? null : active, list = today(), lat = later(), tm = timerOf(active), over = tm && !tm.left, brk = tm?.brk, longOver = over && !brk && tm.min >= 10;
+  const doneToday = S.tasks.filter(x => x.list === 'done' && new Date(x.doneAt).toDateString() === new Date().toDateString()).length;
+  const full = list.length >= TODAY_MAX;
+  const meta = x => [hasDay(x) && whenText(x), REPEATS[x.repeat] && `Repeats ${REPEATS[x.repeat].toLowerCase()}`, areaName(x.area), +x.goal && goalText(x), x.step && `First step: ${x.step}`].filter(Boolean).map(esc).join('<br>');
+  const tickBox = x => `<button class="tick" data-act="tick" data-id="${esc(x.id)}" aria-label="Mark done: ${esc(x.title)}"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 8.5l3.5 3.5L13 4.5"/></svg></button>`;
+  for (const k in drafts) if (k !== 'edit') { delete drafts[k]; delete openOpt[k]; delete calMonth[k]; } // the boxes are drawn fresh and empty
+  let boxes = 0;
+  const addForm = (where, label) => {
+    const key = `add${boxes++}`; drafts[key] = {};
+    return `<form class="composer" data-form="add" data-list="${where}" data-key="${key}">
+      <div class="composer-top">${icon('plus')}<input name="title" placeholder="${label}" maxlength="200" autocomplete="off" enterkeyhint="done" aria-label="${label}"><button class="btn primary">Add</button></div>
+      <div class="opts" data-opts="${key}">${optsHTML(key)}</div></form>`;
+  };
+  let html = '';
+  tabTitle(tm);
+  const next = nextUp(), soon = upcoming();
+  if (t) html += `<button class="back" data-act="home">${icon('left')}All tasks</button>`;
+  if (next) html += `<button class="next" data-act="edit" data-id="${esc(next.id)}"><b>${esc(next.title)}</b> <span id="nextWhen" data-id="${esc(next.id)}">${esc(nextText(next))}</span></button>`;
+
+  if (t) {
+    html += `<section class="now" aria-labelledby="now-title">
+      <h1 class="now-title${t.title.length > 60 ? ' long' : ''}" id="now-title" tabindex="-1"><span class="sr-only">Now: </span>${esc(t.title)}</h1>
+      ${t.area ? `<span class="area-tag">${esc(areaName(t.area))}</span>` : ''}
+      ${t.step
+        ? `<div class="step"><p class="step-label">First tiny step</p><p class="step-text">${esc(t.step)}</p></div>`
+        : `<div><button class="ghost step-add" data-act="edit" data-id="${esc(t.id)}" data-focus="fStep">Add a first tiny step</button></div>`}
+      ${+t.goal ? `<div class="goal"><p id="goalText">${goalText(t)}${spentNow(t) || tm ? '' : '. Focus timers count toward it.'}</p><div class="goal-bar" aria-hidden="true"><span id="goalBar" style="width:${goalPct(t)}"></span></div></div>` : ''}
+      <div class="actions">
+        ${brk
+          ? `<button class="btn primary" data-act="start">Back to it</button><button class="btn" data-act="done">Done</button>`
+          : t.startedAt
+          ? `<button class="btn primary" data-act="done">Done</button>${longOver ? `<button class="btn" data-act="break">Take a break</button>` : ''}${over ? `<button class="btn" data-act="start">Keep going</button>` : ''}`
+          : `<button class="btn primary" data-act="start">Start</button><button class="btn" data-act="done">Done</button>`}
+        ${longOver ? '' : `<button class="btn quiet" data-act="notnow">${over && !brk ? 'Stop here' : 'Not now'}</button>`}
+      </div>
+      ${tm && !over ? `<div class="timer"><div class="disc" id="disc" style="--left:${discLeft(tm)}" aria-hidden="true"></div>
+          <div><p class="clock" id="clock">${clock(tm.left)}</p><p>${brk ? 'left of your break' : `left of ${mins(tm.min)}`}</p>
+          ${brk ? '' : `<button class="ghost" data-act="start">Stop timer</button>`}</div></div>`
+        : over ? `<p class="on-it">${brk ? "Break's over. Ready when you are." : longOver ? `You did ${mins(tm.min)}. Good time for a ${breakFor(tm.min)}-minute break.` : `You did ${mins(tm.min)}. Keep going or stop here, both count.`}</p>`
+        : t.startedAt ? `<p class="on-it">You're on it.</p>` : ''}
+      ${!tm || (over && brk) ? `<div class="focus" role="group" aria-label="Focus timer"><span>Focus for how many minutes?</span>${FOCUS_MIN.map(m => `<button class="btn" data-act="focus" data-min="${m}" aria-label="${m} minutes">${m}</button>`).join('')}<button class="btn" data-act="custom" aria-expanded="false">Custom</button>
+        <form class="add" data-form="custom" hidden><input name="min" type="number" inputmode="numeric" min="1" max="180" required value="${+S.customMin || ''}" placeholder="1 to 180" aria-label="Minutes" enterkeyhint="go"><button class="btn primary">Start</button></form></div>` : ''}
+      ${brk ? '' : `<button class="ghost stuck-link" data-act="stuck">I'm stuck</button>`}
+    </section>`;
+    const others = list.filter(x => x !== t);
+    html += `<section class="section" aria-labelledby="also-h"><h2 id="also-h">Also today</h2>
+      ${others.length ? `<ul class="rows">${others.map(x => `<li class="row">${tickBox(x)}
+        <button class="row-main" data-act="pick" data-id="${esc(x.id)}" aria-label="Make this Now: ${esc(x.title)}"><span class="row-title">${esc(x.title)}</span>${meta(x) ? `<span class="row-meta">${meta(x)}</span>` : ''}</button>
+        <button class="ghost" data-act="edit" data-id="${esc(x.id)}">Edit</button></li>`).join('')}</ul>` : `<p class="hint" style="margin-top:0">Nothing else today. That's plenty.</p>`}
+      ${full ? `<p class="hint">Today is full. New tasks go to Later.</p>${addForm('later', 'Add to Later')}` : addForm('today', 'Add to today')}
+    </section>`;
+  } else if (list.length) {
+    html += `<section class="now" aria-labelledby="now-title">
+      <h1 class="now-title" id="now-title" tabindex="-1">${active ? 'Today' : 'Pick one to start.'}</h1>
+      <ul class="pick-list">${list.map(x => `<li>${tickBox(x)}
+        <button class="pick" data-act="pick" data-id="${esc(x.id)}"><span class="pick-title">${esc(x.title)}</span>${x === active ? `<span class="live">${!tm ? "You're on it" : !tm.left ? (brk ? "Break's over" : "Time's up") : `<span id="clock">${clock(tm.left)}</span> ${brk ? 'left of your break' : 'left'}`}</span>` : ''}${meta(x) ? `<span class="pick-meta">${meta(x)}</span>` : ''}</button>
+        <button class="ghost" data-act="edit" data-id="${esc(x.id)}">Edit</button></li>`).join('')}</ul>
+      ${full ? addForm('later', 'Add to Later') : addForm('today', 'Add to today')}
+      ${doneToday ? `<p class="done-note">${doneToday} done today.</p>` : ''}
+    </section>`;
+  } else {
+    html += `<section class="now" aria-labelledby="now-title">
+      <h1 class="now-title" id="now-title" tabindex="-1">${doneToday ? 'Today is clear.' : "What's one thing for today?"}</h1>
+      ${doneToday ? `<p class="done-note">${doneToday} done. Add another, or call it a day.</p>` : ''}
+      ${addForm('today', 'Type a task and press Enter')}
+      ${lat.length ? `<p class="hint">Or pull one in from Later below.</p>` : ''}
+    </section>`;
+  }
+
+  if (soon.length) html += `<details class="later" id="soonBox">
+    <summary>Coming up <span class="count">${soon.length}</span></summary>
+    <ul class="rows">${soon.map(x => `<li class="row">
+      <button class="row-main" data-act="edit" data-id="${esc(x.id)}"><span class="row-title">${esc(x.title)}</span><span class="row-meta">${meta(x)}</span></button>
+      ${full ? '' : `<button class="ghost" data-act="totoday" data-id="${esc(x.id)}">To today</button>`}</li>`).join('')}</ul>
+  </details>`;
+  html += `<details class="later" id="laterBox" ${lat.length && !list.length ? 'open' : ''}>
+    <summary>Later <span class="count">${lat.length}</span></summary>
+    ${lat.length && full ? `<p class="hint" style="margin:0 0 .5rem">Today is full. Finish one to bring more in.</p>` : ''}
+    ${lat.length ? `<ul class="rows">${lat.map(x => `<li class="row">
+      <button class="row-main" data-act="edit" data-id="${esc(x.id)}"><span class="row-title">${esc(x.title)}</span>${meta(x) ? `<span class="row-meta">${meta(x)}</span>` : ''}</button>
+      ${full ? '' : `<button class="ghost" data-act="totoday" data-id="${esc(x.id)}">To today</button>`}</li>`).join('')}</ul>`
+      : `<p class="hint">Nothing here. Things you're not doing today can wait here.</p>`}
+    ${addForm('later', 'Add to Later')}
+  </details>`;
+
+  const open = ['#soonBox', '#laterBox'].filter(s => $(s)?.open);
+  $('#app').innerHTML = html;
+  open.forEach(s => { if ($(s)) $(s).open = true; });
+}
+
+/* ---------- Options: day and time, repeat, goal, life area ---------- */
+// Each add box and the Edit dialog has a draft ({ day, time, repeat, repeatOn, goal, area }) that its buttons change. Nothing is saved until Add or Save.
+const drafts = {}, openOpt = {}, calMonth = {};
+const ICON = {
+  day: '<rect x="3.5" y="5" width="17" height="15.5" rx="3"/><path d="M3.5 10h17M8 3v4M16 3v4"/>',
+  repeat: '<path d="M17 3l3.5 3.5L17 10"/><path d="M3.5 12v-1.5a4 4 0 0 1 4-4h13M7 21l-3.5-3.5L7 14"/><path d="M20.5 12v1.5a4 4 0 0 1-4 4h-13"/>',
+  goal: '<circle cx="12" cy="13.5" r="7.5"/><path d="M12 9.5v4l2.5 1.5M9.5 2.5h5"/>',
+  area: '<path d="M3.5 12V5.5a2 2 0 0 1 2-2H12l8.5 8.5-8.5 8.5z"/><path d="M8 8h.01"/>',
+  plus: '<path d="M12 5v14M5 12h14"/>', left: '<path d="M14.5 5.5L8 12l6.5 6.5"/>', right: '<path d="M9.5 5.5L16 12l-6.5 6.5"/>', down: '<path d="M5.5 9l6.5 6.5L18.5 9"/>',
+};
+const icon = (name, cls = '') => `<svg class="i ${cls}" viewBox="0 0 24 24" aria-hidden="true">${ICON[name]}</svg>`;
+const OPT = { area: 'Life area', day: 'Day and time', repeat: 'Repeat', goal: 'Time goal' };
+const repeatText = t => t.repeat === 'week' ? `Every ${noon(t.day).toLocaleDateString([], { weekday: 'long' })}` : REPEATS[t.repeat] || '';
+const optText = (d, k) => k === 'area' ? areaName(d.area) : k === 'day' ? (hasDay(d) ? whenText(d) : '') : k === 'repeat' ? repeatText(d) : +d.goal ? dur(+d.goal) : '';
+const shortDur = m => m < 60 ? `${m}m` : m === 90 ? '1½h' : `${m / 60}h`;
+const choice = (set, v, label, on, extra = '') => `<button type="button" data-set="${set}" data-v="${esc(v)}" aria-pressed="${!!on}" ${extra}>${esc(label)}</button>`;
+const clearBtn = (k, label, on) => `<button type="button" class="clear" data-set="clear" data-v="${k}" ${on ? '' : 'style="visibility:hidden"'}>${label}</button>`;
+
+function dayPanel(key, d) {
+  const month = calMonth[key] ||= (d.day || todayStr()).slice(0, 7), first = noon(`${month}-01`), now = todayStr();
+  const count = new Date(first.getFullYear(), first.getMonth() + 1, 0).getDate();
+  const skip = month === now.slice(0, 7) ? Math.max(0, +now.slice(8) - noon(now).getDay() - 1) : 0; // weeks already over
+  const days = Array.from({ length: count - skip }, (_, n) => {
+    const i = n + skip;
+    const day = `${month}-${String(i + 1).padStart(2, '0')}`;
+    return choice('day', day, i + 1, day === d.day, `${day < now ? 'disabled' : ''} ${n ? '' : `style="grid-column-start:${noon(day).getDay() + 1}"`} ${day === now ? 'class="is-today"' : ''} aria-label="${esc(noon(day).toLocaleDateString([], { weekday: 'long', month: 'long', day: 'numeric' }))}"`);
+  }).join('');
+  const [h, m] = d.time ? d.time.split(':').map(Number) : [], pm = h >= 12;
+  return `<div class="grid">${choice('day', now, 'Today', d.day === now)}${choice('day', dayStr(1), 'Tomorrow', d.day === dayStr(1))}${choice('day', dayStr(7), 'In a week', d.day === dayStr(7))}</div>
+    <div class="cal"><div class="cal-head"><b aria-live="polite">${esc(first.toLocaleDateString([], { month: 'long', year: 'numeric' }))}</b>
+      <button type="button" data-set="month" data-v="-1" aria-label="Previous month" ${month <= now.slice(0, 7) ? 'disabled' : ''}>${icon('left')}</button><button type="button" data-set="month" data-v="1" aria-label="Next month">${icon('right')}</button></div>
+      <div class="cal-days">${['Su', 'Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa'].map(x => `<span aria-hidden="true">${x}</span>`).join('')}${days}</div></div>
+    <div class="read"><input data-read="time" value="${d.time ? esc(clockTime(d)) : ''}" placeholder="Any time" aria-label="Time, like 2:30 pm" autocomplete="off" enterkeyhint="done">${clearBtn('time', 'No time', d.time)}</div>
+    <div class="grid" style="--cols:6">${Array.from({ length: 12 }, (_, i) => choice('hour', i + 1, i + 1, d.time && (h % 12 || 12) === i + 1, `aria-label="${i + 1} o'clock"`)).join('')}
+      ${[0, 15, 30, 45].map(x => choice('min', x, `:${String(x).padStart(2, '0')}`, d.time && m === x, d.time ? '' : 'disabled')).join('')}${choice('pm', '', 'AM', d.time && !pm, d.time ? '' : 'disabled')}${choice('pm', '1', 'PM', d.time && pm, d.time ? '' : 'disabled')}</div>
+    ${clearBtn('day', 'Clear day and time', d.day)}`;
+}
+function panel(key, k, d) {
+  if (k === 'day') return dayPanel(key, d);
+  if (k === 'repeat') return `<div class="grid" style="--cols:2">${Object.entries(REPEATS).map(([v, name]) => choice('repeat', v, name, d.repeat === v)).join('')}</div>${clearBtn('repeat', "Don't repeat", d.repeat)}`;
+  if (k === 'area') return (S.areas.length ? `<div class="grid" style="--cols:2">${S.areas.map(a => choice('area', a.id, a.name, a.id === d.area)).join('')}</div>` : '<p>Add life areas in Settings first.</p>') + clearBtn('area', 'No life area', d.area);
+  return `<div class="read"><input data-read="goal" value="${+d.goal ? dur(+d.goal) : ''}" placeholder="No goal" aria-label="Time goal, like 1h 20m" autocomplete="off" enterkeyhint="done">${clearBtn('goal', 'No goal', +d.goal)}</div>
+    <div class="grid" style="--cols:5">${GOAL_MIN.map(m => choice('goal', m, shortDur(m), +d.goal === m, `aria-label="${dur(m)}"`)).join('')}</div>`;
+}
+function optsHTML(key, enter) {
+  const d = drafts[key], open = openOpt[key], show = k => k && open === k ? `<div class="panel${enter ? ' enter' : ''}" role="group" aria-label="${OPT[k]}">${panel(key, k, d)}</div>` : '';
+  if (key === 'edit') return Object.keys(OPT).map(k => { const v = optText(d, k); return `<button type="button" class="opt-row${v ? ' set' : ''}" data-opt="${k}" aria-expanded="${open === k}">${icon(k)}<span>${OPT[k]}</span><span class="opt-val">${esc(v || (k === 'repeat' ? 'Never' : 'None'))}</span>${icon('down', 'turn')}</button>${show(k)}`; }).join('');
+  return `<div class="opts-chips">${['day', 'repeat', 'goal'].map(k => { const v = optText(d, k); return `<button type="button" class="chip${v ? ' set' : ''}" data-opt="${k}" aria-expanded="${open === k}" ${v ? `aria-label="${OPT[k]}: ${esc(v)}"` : ''}>${icon(k)}${esc(v || { day: 'Day', repeat: 'Repeat', goal: 'Goal' }[k])}</button>`; }).join('')}</div>${show(open)}`;
+}
+function drawOpts(key, enter = false) {
+  const host = $(`[data-opts="${key}"]`), a = document.activeElement, had = host.contains(a) && a.dataset;
+  host.innerHTML = optsHTML(key, enter);
+  if (had) (had.set ? [...host.querySelectorAll('[data-set]')].find(b => b.dataset.set === had.set && b.dataset.v === had.v && !b.disabled && b.style.visibility !== 'hidden')
+    : had.opt && host.querySelector(`[data-opt="${had.opt}"]`) || host.querySelector(`[data-read="${had.read}"]`))?.focus({ preventScroll: true });
+  if (enter) (host.querySelector('.panel') || host).scrollIntoView({ block: 'nearest', behavior: reduceMotion.matches ? 'auto' : 'smooth' });
+}
+function setDay(d, day, auto = false) { d.day = day; d.autoDay = auto; if (d.repeat) setRepeat(d, d.repeat); }
+function setTime(d, h, m) {
+  d.time = `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}`;
+  if (!d.day || d.autoDay) setDay(d, dayFor(null, d.time), true); // no day picked: the next time it's that o'clock
+}
+function parseTime(s) { // 2, 2:10, 210pm, 14:10. Without am or pm, 1 to 6 means the afternoon.
+  const x = s.trim().match(/^(\d{1,2})(?:[:.]?(\d\d))?\s*(?:([ap])\.?\s*m?\.?)?$/i); if (!x) return null;
+  let h = +x[1]; const m = +(x[2] || 0), ap = x[3]?.toLowerCase();
+  if (h > 23 || m > 59 || (ap && !h)) return null;
+  if (ap === 'a' && h === 12) h = 0; else if (h < 12 && (ap === 'p' || (!ap && h >= 1 && h <= 6 && s.trim()[0] !== '0'))) h += 12;
+  return [h, m];
+}
+function parseDur(s) { // 90, 45m, 1h 20m, 1.5 hours
+  const h = s.match(/(\d+(?:\.\d+)?)\s*h/i), m = s.match(/(\d+)\s*m/i) || s.match(/h[a-z]*\s*(\d+)\s*$/i) || (!h && s.match(/^\s*(\d+)\s*$/));
+  const total = Math.round((h ? h[1] * 60 : 0) + (m ? +m[1] : 0));
+  return total >= 1 && total <= 1440 ? total : null;
+}
+document.addEventListener('click', e => {
+  const b = e.target.closest('[data-opt], [data-set]'), key = b?.closest('[data-opts]')?.dataset.opts; if (!key || b.disabled) return;
+  const d = drafts[key], { set, v } = b.dataset;
+  if (b.dataset.opt) { openOpt[key] = openOpt[key] === b.dataset.opt ? null : b.dataset.opt; calMonth[key] = null; return drawOpts(key, true); }
+  const [h, m] = (d.time || '0:0').split(':').map(Number);
+  if (set === 'month') { const x = noon(`${calMonth[key]}-01`); x.setMonth(x.getMonth() + +v); calMonth[key] = x.toLocaleDateString('en-CA').slice(0, 7); }
+  else if (set === 'day') { setDay(d, v); calMonth[key] = d.day.slice(0, 7); }
+  else if (set === 'hour') setTime(d, +v % 12 + (d.time ? h >= 12 : +v < 7 || +v === 12) * 12, d.time ? m : 0);
+  else if (set === 'min') setTime(d, h, +v);
+  else if (set === 'pm') setTime(d, h % 12 + (v ? 12 : 0), m);
+  else if (set === 'clear') { d[v] = null; if (v === 'time' && d.autoDay) d.day = null; if (v === 'day') d.time = d.repeat = null; }
+  else if (set === 'repeat') setRepeat(d, v);
+  else d[set] = set === 'goal' ? +v : v;
+  const done = ['repeat', 'goal', 'area'].includes(set) || (set === 'clear' && v !== 'time'); // one choice is enough, so close
+  if (done) { const k = openOpt[key]; openOpt[key] = null; drawOpts(key); $(`[data-opts="${key}"] [data-opt="${k}"]`).focus({ preventScroll: true }); } else drawOpts(key);
+});
+document.addEventListener('change', e => {
+  const kind = e.target.dataset?.read; if (!kind) return;
+  const key = e.target.closest('[data-opts]').dataset.opts, d = drafts[key], s = e.target.value;
+  if (!s.trim()) { d[kind] = null; if (kind === 'time' && d.autoDay) d.day = null; }
+  else if (kind === 'time') { const x = parseTime(s); if (x) setTime(d, ...x); else toast('Try a time like 2:30 pm.'); }
+  else { const x = parseDur(s); if (x) d.goal = x; else toast('Try something like 45 min or 1h 20m, up to 24 hours.'); }
+  // A tap on another button is what ended the typing: redrawing now would swallow it, and it redraws anyway.
+  if (!$(`[data-opts="${key}"] button:active`)) drawOpts(key);
+});
+document.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.dataset?.read) { e.preventDefault(); e.target.blur(); } });
+
+/* ---------- Dialogs ---------- */
+function openEdit(id, focusId = 'fTitle') {
+  const t = find(id); if (!t) return;
+  editingId = id; deleteArmed = false;
+  $('#fTitle').value = t.title; $('#fStep').value = t.step || '';
+  drafts.edit = { area: t.area, day: t.day, time: t.time, repeat: REPEATS[t.repeat] ? t.repeat : null, repeatOn: t.repeatOn, goal: t.goal };
+  openOpt.edit = calMonth.edit = null; drawOpts('edit');
+  $('#fMove').textContent = t.list === 'today' ? 'Move to Later' : 'Move to today';
+  $('#fDelete').textContent = 'Delete';
+  $('#editDlg').showModal(); $('#editForm').scrollTop = 0;
+  if (focusId !== 'fTitle' || matchMedia('(pointer: fine)').matches) $('#' + focusId).focus(); // on a phone this would pop the keyboard over the options
+}
+function openSort() {
+  const full = today().length >= TODAY_MAX;
+  $('#sortList').innerHTML = S.inbox.length ? S.inbox.map(i => `<li><p class="sort-text">${esc(i.text)}</p><div class="sort-btns">
+      <button class="btn" data-act="sort" data-to="today" data-id="${esc(i.id)}" ${full ? 'disabled title="Today has 3 already"' : ''}>Today</button>
+      <button class="btn" data-act="sort" data-to="later" data-id="${esc(i.id)}">Later</button>
+      <button class="btn quiet" data-act="sort" data-to="drop" data-id="${esc(i.id)}">Let go</button></div></li>`).join('')
+    : `<li><p class="sort-text">All sorted.</p></li>`;
+  if (!$('#sortDlg').open) $('#sortDlg').showModal();
+}
+function openStuck() {
+  const t = nowTask(); if (!t) return;
+  const others = today().filter(x => x !== t), choices = others.length ? others : later().slice(0, 3);
+  $('#shrinkWay').open = $('#swapWay').open = false;
+  $('#shrinkInput').value = t.step || '';
+  $('#swapWay').hidden = !choices.length;
+  $('#swapNote').textContent = others.length ? 'Do something else from today. This one stays in Today.' : 'Pull something in from Later. This one stays in Today.';
+  $('#swapList').innerHTML = choices.map(x => `<li class="row"><button class="row-main" data-act="swap" data-id="${esc(x.id)}"><span class="row-title">${esc(x.title)}</span>${x.step ? `<span class="row-meta">First step: ${esc(x.step)}</span>` : ''}</button></li>`).join('');
+  $('#stuckDlg').showModal();
+}
+function openDump() {
+  if ($('#dumpDlg').open) return;
+  document.querySelectorAll('dialog[open]').forEach(d => d.close());
+  $('#dumpCount').textContent = 'Press Enter to save. It goes to your brain dump to sort later.';
+  $('#dumpDlg').showModal(); $('#dumpInput').focus();
+}
+async function openSettings() {
+  $('#themeSeg').querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', b.dataset.theme === S.theme));
+  renderAreas();
+  $('#setDlg').showModal();
+  try {
+    const info = await (await fetch('/api/info')).json();
+    const addrs = (info.addresses || []).map(a => `<span class="addr">http://${esc(a)}:${esc(info.port)}</span>`);
+    $('#phoneInfo').innerHTML = addrs.length
+      ? `On your phone, connect to your home Wi-Fi, then open ${addrs.join(' or ')} in its browser.`
+      : `The dashboard server isn't on a network right now, so a phone can't reach it.`;
+  } catch { $('#phoneInfo').textContent = "Can't look up the address while the dashboard server is unreachable."; }
+}
+function renderAreas() {
+  $('#areaList').innerHTML = S.areas.map(a => `<div class="area-row">
+    <input value="${esc(a.name)}" data-area="${esc(a.id)}" maxlength="40" aria-label="Life area name">
+    <button class="ghost" type="button" data-act="rmarea" data-id="${esc(a.id)}" aria-label="Remove ${esc(a.name)}">Remove</button></div>`).join('')
+    || `<p>No life areas. Add one below if you want them.</p>`;
+}
+
+let toastTimer;
+function toast(msg, undo) {
+  const el = $('#toast'); el.textContent = msg; el.classList.add('show');
+  if (undo) { const b = document.createElement('button'); b.textContent = 'Undo'; b.onclick = undo; el.append(b); }
+  clearTimeout(toastTimer); toastTimer = setTimeout(() => el.classList.remove('show'), undo ? 7000 : 3200);
+}
+
+/* ---------- Events ---------- */
+document.addEventListener('click', e => {
+  const b = e.target.closest('[data-act]'); if (!b || b.disabled) return;
+  const id = b.dataset.id, t = nowTask();
+  switch (b.dataset.act) {
+    case 'pick': pick(id); break;
+    case 'start': if (!t) break; endTimer(t); t.startedAt = Date.now(); save(); morph('stay', t.id, () => { render(); $('[data-act="done"]')?.focus({ preventScroll: true }); }); break;
+    case 'done': finish(); break;
+    case 'home': back(); break;
+    case 'tick': quickDone(b); break;
+    case 'notnow': notNow(); break;
+    case 'stuck': openStuck(); break;
+    case 'two': $('#stuckDlg').close(); startTimer(2); break;
+    case 'focus': startTimer(+b.dataset.min); break;
+    case 'custom': { // shows or hides the box for your own number of minutes
+      const f = $('[data-form="custom"]'); f.hidden = !f.hidden; b.setAttribute('aria-expanded', !f.hidden);
+      if (!f.hidden) f.elements.min.select();
+      break;
+    }
+    case 'break': if (t) startTimer(breakFor(+t.timerMin), true); break;
+    case 'swap': { // the choice can come from Later, or be gone if another device changed things
+      $('#stuckDlg').close(); const x = find(id); if (!x || x.list === 'done') break;
+      if (x.list === 'later') { if (today().length >= TODAY_MAX) break; x.list = 'today'; }
+      pick(id); break;
+    }
+    case 'edit': openEdit(id, b.dataset.focus); break;
+    case 'totoday': moveTo(id, 'today'); break;
+    case 'dump': openDump(); break;
+    case 'settings': openSettings(); break;
+    case 'close': b.closest('dialog').close(); break;
+    case 'sort': {
+      const item = S.inbox.find(i => i.id === id); if (!item) break;
+      if (b.dataset.to !== 'drop' && !addTask(item.text, b.dataset.to)) break;
+      S.inbox = S.inbox.filter(i => i !== item); save(); render(); openSort();
+      if (!S.inbox.length) setTimeout(() => $('#sortDlg').close(), reduceMotion.matches ? 0 : 500);
+      break;
+    }
+    case 'rmarea': S.areas = S.areas.filter(a => a.id !== id); S.tasks.forEach(x => { if (x.area === id) x.area = null; }); save(); renderAreas(); render(); break;
+    case 'backup': {
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(new Blob([JSON.stringify(S, null, 2)], { type: 'application/json' }));
+      a.download = `dashboard-backup-${new Date().toISOString().slice(0, 10)}.json`; a.click();
+      setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+      break;
+    }
+    case 'fresh': today().filter(x => x.day !== todayStr()).forEach(x => { stopWork(x); x.list = 'later'; }); S.nowId = null; save(); render(); b.closest('dialog').close(); toast('Fresh start. Your old tasks are waiting in Later.'); break;
+  }
+});
+$('#inboxBtn').addEventListener('click', openSort);
+// Tapping the dimmed area outside a dialog closes it.
+document.querySelectorAll('dialog').forEach(d => d.addEventListener('click', e => { if (e.target === d) d.close(); }));
+
+document.addEventListener('submit', e => {
+  const f = e.target.closest('[data-form="add"]'); if (!f) return;
+  e.preventDefault();
+  const where = f.dataset.list, wasNowEmpty = !today().length, { day, time, repeat, goal } = drafts[f.dataset.key];
+  if (addTask(f.elements.title.value, where, { goal, day, time, repeat })) {
+    render();
+    // Keep typing in the same box (it was re-rendered).
+    const box = [...document.querySelectorAll(`[data-form="add"][data-list="${where}"] input[name="title"]`)].pop()
+      || document.querySelector('[data-form="add"] input');
+    box?.focus();
+    if (where === 'later' && !wasNowEmpty && !S.tasks.at(-1).day) toast('Saved to Later.');
+  }
+});
+
+document.addEventListener('submit', e => {
+  const f = e.target.closest('[data-form="custom"]'); if (!f) return;
+  e.preventDefault(); S.customMin = +f.elements.min.value; startTimer(S.customMin); // the browser has already checked it's a whole number from 1 to 180
+});
+$('#dumpForm').addEventListener('submit', e => {
+  e.preventDefault();
+  const text = $('#dumpInput').value.trim(); if (!text) return;
+  S.inbox.push({ id: uid(), text, created: Date.now() }); save(); render();
+  $('#dumpInput').value = '';
+  $('#dumpCount').textContent = `Saved. ${S.inbox.length} waiting to sort. Type another or press Esc.`;
+});
+
+$('#shrinkWay').addEventListener('toggle', e => { if (e.target.open) $('#shrinkInput').focus(); });
+$('#shrinkForm').addEventListener('submit', e => {
+  e.preventDefault();
+  const t = nowTask(), step = $('#shrinkInput').value.trim(); if (!step) return;
+  $('#stuckDlg').close(); if (!t) return;
+  t.step = step; save(); render(); $('.now .btn.primary').focus(); toast('Only do that one step.');
+});
+$('#editForm').addEventListener('submit', e => {
+  e.preventDefault();
+  const t = find(editingId); if (!t) return;
+  t.title = $('#fTitle').value.trim() || t.title; t.step = $('#fStep').value.trim();
+  const was = t.day || null, { area, day: to, time, repeat, repeatOn, goal } = drafts.edit;
+  Object.assign(t, { area: area || null, day: to || null, repeat, repeatOn, goal: +goal || null });
+  const day = t.day;
+  if (day !== was) { // a new day decides where the task lives
+    t.shelved = false;
+    if (day > todayStr() && t.list === 'today') { stopWork(t); t.list = 'later'; if (S.nowId === t.id) S.nowId = null; }
+  }
+  t.time = time || null; tidyDays();
+  save(); render(); $('#editDlg').close();
+});
+$('#fMove').addEventListener('click', () => {
+  const t = find(editingId); if (!t) return;
+  const to = t.list === 'today' ? 'later' : 'today';
+  if (to === 'today' && today().length >= TODAY_MAX) { toast('Today has 3 already. Finish one or move one to Later first.'); return; }
+  $('#editDlg').close(); moveTo(editingId, to);
+  toast(to === 'later' ? 'Moved to Later.' : 'Moved to today.');
+});
+$('#fDelete').addEventListener('click', () => {
+  if (!deleteArmed) { deleteArmed = true; $('#fDelete').textContent = 'Tap again to delete'; return; }
+  S.tasks = S.tasks.filter(t => t.id !== editingId); if (S.nowId === editingId) S.nowId = null;
+  save(); render(); $('#editDlg').close(); toast('Deleted.');
+});
+
+$('#themeSeg').addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b) return;
+  S.theme = b.dataset.theme; save(); render();
+  $('#themeSeg').querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', x === b));
+});
+$('#areaList').addEventListener('change', e => {
+  const a = S.areas.find(x => x.id === e.target.dataset.area); if (!a) return;
+  const name = e.target.value.trim(); if (name) { a.name = name; save(); render(); } else e.target.value = a.name;
+});
+$('#areaAdd').addEventListener('submit', e => {
+  e.preventDefault(); const inp = e.target.querySelector('input'); const name = inp.value.trim(); if (!name) return;
+  S.areas.push({ id: uid(), name }); inp.value = ''; save(); renderAreas(); inp.focus();
+});
+$('#restoreFile').addEventListener('change', async e => {
+  const file = e.target.files[0]; e.target.value = ''; if (!file) return;
+  let d; try { d = JSON.parse(await file.text()); } catch {}
+  if (!valid(d)) { toast("That file isn't a dashboard backup."); return; }
+  if (!confirm('Restore this backup? It replaces everything currently in the dashboard.')) return;
+  S = d; save(); render(); $('#setDlg').close(); toast('Backup restored.');
+});
+
+document.addEventListener('keydown', e => {
+  if (e.key === 'Escape' && !document.querySelector('dialog[open]') && !e.target.closest('input') && nowTask() && !home) return back();
+  if (e.key !== '/' || e.ctrlKey || e.metaKey || e.altKey) return;
+  if (e.target.closest('input, textarea, select, [contenteditable]')) return;
+  e.preventDefault(); openDump();
+});
+document.addEventListener('visibilitychange', () => { if (!document.hidden) refresh(); });
+
+setInterval(() => { if (S) { tick(); tickDays(); } }, 1000);
+
+/* ---------- Start ---------- */
+(async () => {
+  await load();
+  const away = Date.now() - (S.lastSeen || Date.now()) > AWAY_DAYS * 864e5;
+  tidyDays(); render();
+  if (away && today().length) $('#welcomeDlg').showModal();
+  save();
+})();
+</script>
+</body>
+</html>
