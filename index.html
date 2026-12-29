@@ -140,7 +140,10 @@ kbd {
 .disc { flex: none; width: 6.5rem; height: 6.5rem; border-radius: 50%; background: conic-gradient(var(--accent-soft) calc(100% - var(--left)), var(--accent) 0); }
 .timer p { margin: 0; color: var(--muted); }
 .timer .clock { color: var(--ink); font-size: 2.5rem; font-weight: 600; line-height: 1.1; font-variant-numeric: tabular-nums; }
-.timer .ghost { padding-left: 0; }
+.timer-acts { display: flex; flex-wrap: wrap; align-items: center; gap: .25rem; margin-top: .5rem; }
+.timer-acts .btn { padding-inline: 1rem; }
+.timer-acts .ghost { padding-inline: .5rem; }
+.timer.paused .disc { opacity: .45; }
 /* Pick list (no Now chosen) */
 .pick-list { list-style: none; margin: 2rem 0 0; padding: 0; display: grid; gap: .75rem; }
 .pick-list li { display: flex; align-items: stretch; gap: .25rem; background: var(--surface); border-radius: 16px; border: 1px solid var(--line); }
@@ -723,14 +726,15 @@ function notNow() {
   toast('Back in Today. Pick whatever feels doable.');
 }
 // A timer is stored on the task as its end time, so it survives a reload and shows on every device.
+// While paused, timerPaused holds the ms that were left, and resuming sets a new end time.
 function timerOf(t) {
   if (!t?.startedAt || !t.timerEnd) return null;
   const min = +t.timerMin || 1;
-  return { min, brk: !!t.timerBreak, left: Math.min(min * 60000, Math.max(0, t.timerEnd - Date.now())) };
+  return { min, brk: !!t.timerBreak, paused: !!t.timerPaused, left: Math.min(min * 60000, Math.max(0, +t.timerPaused || t.timerEnd - Date.now())) };
 }
 // Time goals (minutes) are filled by focus timers. t.spent holds finished ones in ms; a timer still on the task is added live.
 const spentNow = t => { const tm = timerOf(t); return (+t.spent || 0) + (tm && !tm.brk ? tm.min * 60000 - tm.left : 0); };
-function endTimer(t) { t.spent = Math.round(spentNow(t)); t.timerEnd = null; } // call before a timer is cleared or replaced
+function endTimer(t) { t.spent = Math.round(spentNow(t)); t.timerEnd = t.timerPaused = null; } // call before a timer is cleared or replaced
 function stopWork(t) { endTimer(t); t.startedAt = null; }
 const dur = m => { const h = Math.floor(m / 60), r = m % 60; return !h ? `${r} min` : !r ? (h === 1 ? '1 hour' : `${h} hours`) : `${h} hr ${r} min`; };
 const goalText = t => { const done = Math.floor(spentNow(t) / 60000), goal = +t.goal; return done >= goal ? `${dur(done)} done. You reached your goal.` : done ? `${dur(done)} of ${dur(goal)}` : `Goal: ${dur(goal)}`; };
@@ -739,6 +743,11 @@ function startTimer(min, brk = false) {
   const t = nowTask(); if (!t) return;
   endTimer(t); t.startedAt ??= Date.now(); t.timerEnd = Date.now() + min * 60000; t.timerMin = min; t.timerBreak = brk; myTimer = t.timerEnd;
   save(); morph('stay', t.id, () => { render(); $('#now-title').focus({ preventScroll: true }); });
+}
+function pauseTimer() { // pauses, or carries on from where it stopped
+  const t = nowTask(), tm = timerOf(t); if (!tm?.left) return;
+  if (tm.paused) { t.timerEnd = myTimer = Date.now() + tm.left; t.timerPaused = null; } else t.timerPaused = tm.left;
+  save(); render(); $('[data-act="pause"]')?.focus({ preventScroll: true });
 }
 let audio, rungFor = null, myTimer = null;
 // Browsers only allow sound after a tap, so the first one on the page switches it on.
@@ -756,7 +765,7 @@ const clock = ms => { const s = Math.ceil(ms / 1000); return `${Math.floor(s / 6
 const breakFor = min => min >= 90 ? 15 : min > 25 ? 10 : 5;
 const mins = n => n === 1 ? '1 minute' : `${n} minutes`;
 const discLeft = tm => `${tm.left / (tm.min * 60000) * 100}%`;
-const tabTitle = tm => { document.title = !tm ? 'Today' : tm.left ? `${clock(tm.left)} ${tm.brk ? 'break' : 'left'}` : tm.brk ? "Break's over" : "Time's up"; };
+const tabTitle = tm => { document.title = !tm ? 'Today' : tm.left ? `${tm.paused ? 'Paused ' : ''}${clock(tm.left)} ${tm.brk ? 'break' : 'left'}` : tm.brk ? "Break's over" : "Time's up"; };
 function tick() {
   const el = $('#clock'), t = nowTask(), tm = timerOf(t); if (!el || !tm) return;
   el.textContent = clock(tm.left); $('#disc')?.style.setProperty('--left', discLeft(tm)); tabTitle(tm);
@@ -845,9 +854,9 @@ function render() {
           : `<button class="btn primary" data-act="start">Start</button><button class="btn" data-act="done">Done</button>`}
         ${longOver ? '' : `<button class="btn quiet" data-act="notnow">${over && !brk ? 'Stop here' : 'Not now'}</button>`}
       </div>
-      ${tm && !over ? `<div class="timer"><div class="disc" id="disc" style="--left:${discLeft(tm)}" aria-hidden="true"></div>
-          <div><p class="clock" id="clock">${clock(tm.left)}</p><p>${brk ? 'left of your break' : `left of ${mins(tm.min)}`}</p>
-          ${brk ? '' : `<button class="ghost" data-act="start">Stop timer</button>`}</div></div>`
+      ${tm && !over ? `<div class="timer${tm.paused ? ' paused' : ''}"><div class="disc" id="disc" style="--left:${discLeft(tm)}" aria-hidden="true"></div>
+          <div><p class="clock" id="clock">${clock(tm.left)}</p><p>${brk ? 'left of your break' : `left of ${mins(tm.min)}`}${tm.paused ? ', paused' : ''}</p>
+          <div class="timer-acts"><button class="btn" data-act="pause">${tm.paused ? 'Resume' : 'Pause'}</button>${brk ? '' : `<button class="ghost" data-act="start">Stop timer</button>`}</div></div></div>`
         : over ? `<p class="on-it">${brk ? "Break's over. Ready when you are." : longOver ? `You did ${mins(tm.min)}. Good time for a ${breakFor(tm.min)}-minute break.` : `You did ${mins(tm.min)}. Keep going or stop here, both count.`}</p>`
         : t.startedAt ? `<p class="on-it">You're on it.</p>` : ''}
       ${!tm || (over && brk) ? `<div class="focus" role="group" aria-label="Focus timer"><span>Focus for how many minutes?</span>${FOCUS_MIN.map(m => `<button class="btn" data-act="focus" data-min="${m}" aria-label="${m} minutes">${m}</button>`).join('')}<button class="btn" data-act="custom" aria-expanded="false">Custom</button>
@@ -865,7 +874,7 @@ function render() {
     html += `<section class="now" aria-labelledby="now-title">
       <h1 class="now-title" id="now-title" tabindex="-1">${active ? 'Today' : 'Pick one to start.'}</h1>
       <ul class="pick-list">${list.map(x => `<li>${tickBox(x)}
-        <button class="pick" data-act="pick" data-id="${esc(x.id)}"><span class="pick-title">${esc(x.title)}</span>${x === active ? `<span class="live">${!tm ? "You're on it" : !tm.left ? (brk ? "Break's over" : "Time's up") : `<span id="clock">${clock(tm.left)}</span> ${brk ? 'left of your break' : 'left'}`}</span>` : ''}${meta(x) ? `<span class="pick-meta">${meta(x)}</span>` : ''}</button>
+        <button class="pick" data-act="pick" data-id="${esc(x.id)}"><span class="pick-title">${esc(x.title)}</span>${x === active ? `<span class="live">${!tm ? "You're on it" : !tm.left ? (brk ? "Break's over" : "Time's up") : `<span id="clock">${clock(tm.left)}</span> ${brk ? 'left of your break' : 'left'}${tm.paused ? ', paused' : ''}`}</span>` : ''}${meta(x) ? `<span class="pick-meta">${meta(x)}</span>` : ''}</button>
         <button class="ghost" data-act="edit" data-id="${esc(x.id)}">Edit</button></li>`).join('')}</ul>
       ${full ? addForm('later', 'Add to Later') : addForm('today', 'Add to today')}
       ${doneToday ? `<p class="done-note">${doneToday} done today.</p>` : ''}
@@ -1091,6 +1100,7 @@ document.addEventListener('click', e => {
     case 'stuck': openStuck(); break;
     case 'two': $('#stuckDlg').close(); startTimer(2); break;
     case 'focus': startTimer(+b.dataset.min); break;
+    case 'pause': pauseTimer(); break;
     case 'custom': { // shows or hides the box for your own number of minutes
       const f = $('[data-form="custom"]'); f.hidden = !f.hidden; b.setAttribute('aria-expanded', !f.hidden);
       if (!f.hidden) f.elements.min.select();

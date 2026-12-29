@@ -24,7 +24,7 @@ The logo is a small first step in front of a big climb. The step carries the col
 
 ## Features
 
-- Focus timers with break prompts, plus time goals that fill as you focus
+- Focus timers you can pause, with break prompts, plus time goals that fill as you focus
 - "I'm stuck" help: do just two minutes, make the task smaller, or swap it
 - Days, times and repeating tasks that never pile up
 - Brain dump for catching stray thoughts, sorted later
