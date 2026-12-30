@@ -7,6 +7,8 @@
 
 A simple, easy-to-use task planner focused on the needs of people with symptoms of ADHD. It's built around one rule: when you open it, you should know what to do next within five seconds.
 
+![The desktop layout: today on the left, weekly limits and what is coming up on the right](screenshots/desktop.png)
+
 | Today | Adding a task | Focus | Dark mode |
 |---|---|---|---|
 | ![Today's tasks, three at most](screenshots/today.png) | ![Adding a task with a day and time](screenshots/add.png) | ![One task with a focus timer](screenshots/focus.png) | ![The focus screen in dark mode](screenshots/focus-dark.png) |
@@ -24,7 +26,7 @@ The logo is a small first step in front of a big climb. The step carries the col
 
 ## Features
 
-- Weekly spending limits: two once-a-week check-offs and a small budget that starts fresh every Monday
+- Weekly spending limits: your own count or dollar limits, starting fresh every Monday
 - Focus timers you can pause, with break prompts, plus time goals that fill as you focus
 - "I'm stuck" help: do just two minutes, make the task smaller, or swap it
 - Days, times and repeating tasks that never pile up
@@ -43,6 +45,8 @@ The logo is a small first step in front of a big climb. The step carries the col
 ## Try it
 
 Open `index.html` in a browser. It works without a server and saves in that browser.
+
+On a phone, tabs along the bottom show one part at a time. On a wide screen, everything is in view at once.
 
 To use it from several devices, run the server with Python 3 and open `http://localhost:8765`:
 

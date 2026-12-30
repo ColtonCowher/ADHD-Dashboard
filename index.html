@@ -23,8 +23,8 @@
   unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF;
 }
 :root {
-  --bg: #eef0ec; --surface: #f8f9f6; --ink: #1b211e; --muted: #5c6560; --line: #d6dad3;
-  --accent: #2c47c9; --accent-ink: #ffffff; --accent-soft: #dfe4f8;
+  --bg: #eef0ec; --surface: #fdfdfb; --ink: #1b211e; --muted: #5c6560; --line: #d6dad3;
+  --accent: #2c47c9; --accent-ink: #ffffff; --accent-soft: #dfe4f8; --panel: #2c47c9;
   --serif: "Newsreader", "Sitka Banner","Sitka Display", ui-serif, "Iowan Old Style", "Palatino Linotype", Georgia, serif;
   --sans: "Segoe UI Variable Text", "Segoe UI", system-ui, -apple-system, "Helvetica Neue", sans-serif;
   --ease-out: cubic-bezier(0.23, 1, 0.32, 1); --ease-drawer: cubic-bezier(0.32, 0.72, 0, 1);
@@ -32,12 +32,12 @@
 }
 :root[data-theme="dark"] {
   --bg: #121615; --surface: #1a1f1e; --ink: #e6eae6; --muted: #9aa49f; --line: #2b3231;
-  --accent: #93a6ff; --accent-ink: #0d1330; --accent-soft: #232c4f; color-scheme: dark;
+  --accent: #93a6ff; --accent-ink: #0d1330; --accent-soft: #232c4f; --panel: #2a3a96; color-scheme: dark;
 }
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {
     --bg: #121615; --surface: #1a1f1e; --ink: #e6eae6; --muted: #9aa49f; --line: #2b3231;
-    --accent: #93a6ff; --accent-ink: #0d1330; --accent-soft: #232c4f; color-scheme: dark;
+    --accent: #93a6ff; --accent-ink: #0d1330; --accent-soft: #232c4f; --panel: #2a3a96; color-scheme: dark;
   }
 }
 
@@ -57,8 +57,8 @@ input { caret-color: var(--accent); }
 .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 
 .wrap {
-  max-width: 46rem; margin: 0 auto;
-  padding: calc(1.25rem + env(safe-area-inset-top, 0px)) clamp(1.25rem, 5vw, 2.5rem) calc(7rem + env(safe-area-inset-bottom, 0px));
+  max-width: 72rem; margin: 0 auto;
+  padding: calc(.75rem + env(safe-area-inset-top, 0px)) clamp(1rem, 4vw, 2.5rem) calc(6rem + env(safe-area-inset-bottom, 0px));
 }
 
 /* Header */
@@ -67,7 +67,7 @@ input { caret-color: var(--accent); }
 @media (max-width: 22rem) { .top { gap: 0; } .top .inbox-link { padding-inline: .25rem; } } /* room for the gear on the smallest phones */
 .mark-step { fill: var(--accent); }
 .mark-climb { fill: var(--ink); }
-.date { margin: 0 auto 0 0; color: var(--muted); font-size: .95rem; white-space: nowrap; }
+.name { margin: 0 auto 0 0; font: 600 1.4rem/1 var(--serif); letter-spacing: -.01em; }
 .ghost, .icon {
   white-space: nowrap;
   background: none; border: 0; border-radius: 10px; padding: .5rem .75rem; color: var(--muted);
@@ -86,10 +86,25 @@ kbd {
   border: 1px solid var(--line); color: var(--muted); font-size: .95rem;
 }
 
-/* Now: the one bold thing on the page */
-.now { padding: clamp(2.5rem, 9vh, 5.5rem) 0 2.5rem; }
+/* The blue panel: the one bold thing on the page. It heads the list, and an opened task fills it.
+   Everything inside gets its colours from these, so buttons and bars need no blue versions of their own. */
+.hero, .now {
+  --ink: #fff; --muted: #d3daff; --accent: #fff; --accent-ink: #2c47c9; --accent-soft: rgb(255 255 255 / .18);
+  --surface: rgb(255 255 255 / .12); --line: rgb(255 255 255 / .28);
+  background: var(--panel); color: var(--ink); border-radius: 24px; padding: 1.25rem 1.25rem 0;
+}
+.hero { display: flex; flex-direction: column; min-height: 11rem; margin-top: .5rem; overflow: hidden; }
+.hero p { margin: 0; color: var(--muted); }
+.hero .now-title { margin-top: .15rem; font-size: clamp(2.1rem, 8.6vw, 3.1rem); }
+.hero-foot { display: flex; align-items: flex-end; justify-content: space-between; gap: 1rem; margin-top: auto; }
+.hero-foot p { flex: none; padding-bottom: 1.1rem; font-variant-numeric: tabular-nums; }
+.climb { flex: 0 1 auto; min-width: 0; max-width: 64%; height: auto; display: block; fill: #fff; } /* the day as the logo's climb: one step per task */
+.climb path { fill-opacity: .24; }
+.climb .lit { fill-opacity: 1; }
+.now { display: flex; flex-direction: column; min-height: calc(100dvh - 8.75rem - env(safe-area-inset-bottom, 0px)); margin-top: .5rem; padding: clamp(1.5rem, 5vw, 2.75rem); }
+.now-foot { margin-top: auto; }
 .now-title {
-  font: 500 clamp(2.4rem, 7.2vw, 4.4rem)/1.04 var(--serif); letter-spacing: -0.015em;
+  font: 500 clamp(2.3rem, 7.2vw, 4rem)/1.04 var(--serif); letter-spacing: -0.015em;
   margin: 0; overflow-wrap: anywhere; text-wrap: balance;
   text-decoration: line-through; text-decoration-color: transparent; text-decoration-thickness: .06em;
   transition: text-decoration-color 260ms var(--ease-out), opacity 260ms var(--ease-out);
@@ -106,25 +121,38 @@ kbd {
 .pick-title, .row-title { transition: opacity 160ms ease; }
 .finishing :is(.pick-title, .row-title) { text-decoration: line-through; opacity: .45; }
 .pick-list .tick { margin-left: .5rem; }
-.pick-list .tick + .pick { padding-left: .4rem; }
 .row .tick { margin-left: -.6rem; }
-[aria-pressed="true"] > .tick::before { background: var(--accent); border-color: var(--accent); }
-[aria-pressed="true"] > .tick svg { opacity: 1; }
-.week-check { display: flex; align-items: center; gap: .4rem; padding: .35rem 0; }
-.week-misc { padding: .9rem 0 1.5rem; }
-.week-misc p { margin: 0; }
-.week-misc .goal-bar { margin-top: .6rem; }
-.week-misc .add input { flex: 1; min-width: 8rem; max-width: 12rem; }
-.week-misc .add .ghost { padding-left: 0; }
+.tick[aria-pressed="true"]::before { background: var(--accent); border-color: var(--accent); }
+.tick[aria-pressed="true"] svg { opacity: 1; }
+/* Weekly limits */
+.limit { padding: .7rem 1rem; }
+.limit + .limit { border-top: 1px solid var(--line); }
+.limit-top { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0 1rem; }
+.limit-name { min-width: 0; overflow-wrap: anywhere; }
+.limit-left { color: var(--muted); font-variant-numeric: tabular-nums; }
+.limit-left b { font: 500 1.35rem/1.2 var(--serif); font-variant-numeric: lining-nums tabular-nums; color: var(--ink); }
+.pips { display: flex; margin-right: -.6rem; }
+.pips .tick + .tick { margin-left: -.6rem; }
+.limit .goal-bar { margin: .5rem 0 .7rem; }
+.limit .add { margin: 0; align-items: center; }
+.limit .add input { flex-basis: 5rem; min-width: 5rem; min-height: 2.75rem; background: var(--bg); }
+.limit .add .btn { min-height: 2.75rem; }
+.limit .add .ghost { padding-inline: .5rem; }
+.lim-list { list-style: none; margin: 0; padding: 0; }
+.lim-row { display: grid; gap: .5rem; padding: 1rem 0; border-top: 1px solid var(--line); }
+.lim-row > div { display: flex; align-items: center; gap: .5rem; }
+.lim-row input { min-width: 0; width: 100%; min-height: 2.75rem; padding: .4rem .8rem; border-radius: 10px; border: 1px solid var(--line); background: var(--bg); }
+.lim-row input[name="max"] { flex: 1; font-variant-numeric: tabular-nums; }
+.lim-row .icon { flex: none; }
 .area-tag { display: inline-block; margin-top: .9rem; color: var(--muted); font-size: .95rem; }
 .step {
-  margin: 2rem 0 0; padding: 1.1rem 1.25rem; background: var(--accent-soft); border-radius: 14px; max-width: 36rem;
+  margin: 1.5rem 0 0; padding: 1rem 1.15rem; background: var(--accent-soft); border-radius: 14px; max-width: 36rem;
 }
 .step-label { margin: 0 0 .2rem; color: var(--accent); font-weight: 600; font-size: .9rem; }
 .step-text { margin: 0; font-size: 1.3rem; line-height: 1.4; overflow-wrap: anywhere; }
-.step-add { margin-top: 1.75rem; padding-left: 0; color: var(--accent); }
+.step-add { margin-top: 1rem; padding-left: 0; color: var(--accent); }
 
-.actions { display: flex; flex-wrap: wrap; gap: .75rem; margin-top: 2rem; }
+.actions { display: flex; flex-wrap: wrap; gap: .75rem; margin-top: 1.5rem; }
 .btn {
   border: 1px solid var(--line); background: var(--surface); border-radius: 12px;
   min-height: 3.25rem; padding: .7rem 1.4rem; font-weight: 600; font-size: 1.05rem;
@@ -136,7 +164,7 @@ kbd {
 .btn:disabled { opacity: .5; cursor: default; }
 .on-it { margin: 1rem 0 0; color: var(--accent); font-weight: 600; }
 
-.stuck-link { margin-top: 1rem; padding-left: 0; color: var(--accent); }
+.stuck-link { margin-top: .5rem; padding-left: 0; color: var(--accent); }
 .focus { display: grid; grid-template-columns: repeat(4, 1fr); gap: .5rem; margin-top: 1.5rem; max-width: 26rem; color: var(--muted); }
 .focus > span, .focus .add { grid-column: 1 / -1; }
 .focus > .btn { border-color: transparent; color: var(--ink); }
@@ -152,40 +180,66 @@ kbd {
 .timer-acts .btn { padding-inline: 1rem; }
 .timer-acts .ghost { padding-inline: .5rem; }
 .timer.paused .disc { opacity: .45; }
-/* Pick list (no Now chosen) */
-.pick-list { list-style: none; margin: 2rem 0 0; padding: 0; display: grid; gap: .75rem; }
-.pick-list li { display: flex; align-items: stretch; gap: .25rem; background: var(--surface); border-radius: 16px; border: 1px solid var(--line); }
-.pick {
-  flex: 1; min-width: 0; text-align: left; background: none; border: 0; padding: 1.1rem 1.25rem; border-radius: 16px;
-  transition: transform 120ms var(--ease-out);
-}
-.pick:active { transform: scale(.985); }
-.pick-title { display: block; font: 500 1.45rem/1.25 var(--serif); overflow-wrap: anywhere; }
-.pick-meta { display: block; margin-top: .3rem; color: var(--muted); font-size: .95rem; overflow-wrap: anywhere; }
-.done-note { margin: 1.5rem 0 0; color: var(--muted); }
-
-/* Sections below Now */
-.section { padding-top: 2rem; border-top: 1px solid var(--line); margin-top: 1rem; }
-.section h2 { font: 500 1.35rem/1.3 var(--serif); margin: 0 0 .75rem; }
+/* Lists: one sheet with a row per task and the add box as its last row */
+.sheet { list-style: none; margin: 0; padding: 0; background: var(--surface); border: 1px solid var(--line); border-radius: 20px; }
+.sheet > li { display: flex; align-items: center; }
+.sheet > li + li { border-top: 1px solid var(--line); }
+.pick-list { margin-top: .75rem; }
+.pick, .row-main { flex: 1; min-width: 0; text-align: left; background: none; border: 0; border-radius: 12px; }
+.pick { padding: .8rem .25rem .8rem .4rem; }
+.pick-title { display: block; font: 500 1.35rem/1.25 var(--serif); overflow-wrap: anywhere; }
+.row-main { padding: .7rem .25rem .7rem 1rem; }
+.row-title { display: block; line-height: 1.35; overflow-wrap: anywhere; }
+.meta { display: flex; flex-wrap: wrap; gap: 0 .9rem; color: var(--muted); font-size: .9rem; overflow-wrap: anywhere; }
+.meta span { display: inline-flex; align-items: center; gap: .3rem; min-width: 0; }
+.meta svg.i { width: .95rem; height: .95rem; }
+.sheet .ghost, .sheet .icon { flex: none; margin-right: .35rem; }
+.sheet .ghost { color: var(--accent); font-weight: 600; }
+.block + .block, .group + .group, .no-day { margin-top: 1.5rem; }
+.head { display: flex; align-items: center; justify-content: space-between; min-height: 2.75rem; }
+.head h2 { font: 500 1.6rem/1.2 var(--serif); margin: 0; outline: none; }
+.group h3 { margin: 0 0 .4rem; font-size: .95rem; font-weight: 600; color: var(--muted); }
 .rows { list-style: none; margin: 0; padding: 0; }
-.row { display: flex; align-items: center; gap: .5rem; padding: .35rem 0; border-bottom: 1px solid var(--line); }
-.row:last-child { border-bottom: 0; }
-.row-main { flex: 1; min-width: 0; text-align: left; background: none; border: 0; padding: .65rem 0; border-radius: 8px; }
-.row-title { display: block; overflow-wrap: anywhere; }
-.row-meta { display: block; color: var(--muted); font-size: .9rem; overflow-wrap: anywhere; }
-.row .ghost { flex: none; white-space: nowrap; }
+.row { display: flex; align-items: center; gap: .5rem; }
+
+/* Wide screens show everything side by side; narrower ones show one part at a time, picked from the tab bar. */
+.tabs { position: fixed; inset: auto 0 0; z-index: 5; display: flex; justify-content: center; padding: .35rem .5rem calc(.35rem + env(safe-area-inset-bottom, 0px)); background: var(--surface); border-top: 1px solid var(--line); }
+.tabs[hidden] { display: none; }
+.tabs button { flex: 1; max-width: 8rem; min-height: 3.25rem; display: grid; justify-items: center; align-content: center; gap: .15rem; padding: 0; border: 0; border-radius: 12px; background: none; color: var(--muted); font-size: .8rem; font-weight: 600; transition: background-color 120ms ease, color 120ms ease; }
+.tabs button[aria-current] { color: var(--accent); background: var(--accent-soft); }
+body:has(.composer:focus-within, .limit input:focus) .tabs { display: none; }
+#app[data-view="now"] { max-width: 48rem; margin: 0 auto; }
+.wrap:has(#app[data-view="now"]) { padding-bottom: calc(1.25rem + env(safe-area-inset-bottom, 0px)); }
+@media (max-width: 55.99rem) {
+  .wide-only { display: none; }
+  #app:not([data-view="now"]) { display: flex; flex-direction: column; max-width: 40rem; margin: 0 auto; }
+  .col { display: contents; }
+  .no-day { order: 1; }
+  #app[data-view="today"] [data-part]:not([data-part="today"]), #app[data-view="up"] [data-part]:not([data-part="up"]), #app[data-view="limits"] [data-part]:not([data-part="limits"]) { display: none; }
+  .block + .block { margin-top: .5rem; }
+  .head h2 { font-size: 2rem; }
+}
+@media (min-width: 56rem) {
+  .tabs { display: none; }
+  .wrap { padding-bottom: 2.5rem; }
+  #app:not([data-view="now"]) { display: grid; grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr); gap: 2rem; align-items: start; }
+  .hero { min-height: 12rem; padding: 1.5rem 1.75rem 0; }
+  .pick-list { margin-top: 1rem; }
+  .now { min-height: min(40rem, calc(100dvh - 10rem)); padding: 2rem 2.5rem 1.5rem; }
+}
 
 .add { display: flex; flex-wrap: wrap; gap: .5rem; margin-top: 1rem; }
 /* Adding a task: one quiet box. The options only appear once a title is typed, so adding stays a one-field job. */
-.composer { margin-top: 1rem; background: var(--surface); border: 1px solid var(--line); border-radius: 16px; transition: border-color 120ms ease, box-shadow 120ms ease; scroll-margin-bottom: 1.5rem; }
-.composer:focus-within { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
+.composer { display: block; border-radius: 0 0 19px 19px; transition: box-shadow 120ms ease; scroll-margin-bottom: 1.5rem; }
+.add-row > .composer { flex: 1; min-width: 0; }
+.add-row:first-child > .composer { border-radius: 19px; }
+.composer:focus-within { box-shadow: inset 0 0 0 2px var(--accent); }
 .composer-top { display: flex; align-items: center; padding: .3rem .4rem .3rem 1rem; gap: .75rem; }
 .composer-top > svg { color: var(--accent); }
 .composer-top input { flex: 1; min-width: 0; min-height: 3rem; padding: 0; border: 0; background: none; outline: none; }
 .composer-top .btn { min-height: 2.75rem; padding: .4rem 1.15rem; font-size: 1rem; }
 .composer input[name="title"]:placeholder-shown + .btn, .composer:has(input[name="title"]:placeholder-shown) .opts { display: none; }
 input::placeholder { color: var(--muted); opacity: 1; }
-body:has(.composer:focus-within) .fab { display: none; }
 
 /* Options: small buttons under a new task, full rows in Edit. Both open the same panels in place. */
 svg.i { flex: none; width: 1.2rem; height: 1.2rem; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
@@ -234,12 +288,13 @@ svg.i { flex: none; width: 1.2rem; height: 1.2rem; fill: none; stroke: currentCo
 .panel > .clear[style] { display: none; }
 
 /* Back to the list */
-.back { display: inline-flex; align-items: center; gap: .35rem; min-height: 2.75rem; margin: .75rem 0 0 -.6rem; padding: .3rem .9rem .3rem .5rem; border: 0; border-radius: 99px; background: none; color: var(--accent); font-weight: 600; transition: background-color 120ms ease; }
-.back ~ .now { padding-top: clamp(1.25rem, 5vh, 3rem); }
+.back { display: inline-flex; align-items: center; gap: .35rem; min-height: 2.75rem; margin: .25rem 0 0 -.4rem; padding: .3rem .9rem .3rem .5rem; border: 0; border-radius: 99px; background: none; color: var(--accent); font-weight: 600; transition: background-color 120ms ease; }
 .live { color: var(--accent); font-weight: 600; font-variant-numeric: tabular-nums; }
-.next { display: block; width: 100%; text-align: left; margin-top: 1rem; padding: .6rem 0; background: none; border: 0; border-radius: 8px; color: var(--muted); overflow-wrap: anywhere; }
-.next b { color: var(--ink); font-weight: 600; }
-.next span { color: var(--accent); }
+.next { display: flex; align-items: center; gap: .6rem; width: 100%; text-align: left; margin-top: .5rem; padding: .5rem 1rem; min-height: 2.75rem; background: var(--accent-soft); border: 0; border-radius: 14px; color: var(--ink); overflow-wrap: anywhere; }
+.next svg { color: var(--accent); }
+.next > span { display: flex; gap: .4rem; min-width: 0; }
+.next b { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.next span span { flex: none; color: var(--accent); }
 .goal { margin: 1.25rem 0 0; max-width: 36rem; color: var(--muted); }
 .goal p { margin: 0 0 .5rem; font-variant-numeric: tabular-nums; }
 .goal-bar { height: .5rem; border-radius: 99px; background: var(--accent-soft); overflow: hidden; }
@@ -252,25 +307,7 @@ svg.i { flex: none; width: 1.2rem; height: 1.2rem; fill: none; stroke: currentCo
 .add .btn { min-height: 3rem; padding: .5rem 1.1rem; }
 .hint { color: var(--muted); font-size: .95rem; margin: .75rem 0 0; }
 
-details.later { margin-top: 2.5rem; }
-details.later summary {
-  cursor: pointer; list-style: none; display: inline-flex; align-items: center; gap: .5rem;
-  font: 500 1.35rem/1.3 var(--serif); min-height: 2.75rem;
-}
-details.later summary::-webkit-details-marker { display: none; }
-details.later summary::before { content: ""; width: .5rem; height: .5rem; border-right: 2px solid var(--muted); border-bottom: 2px solid var(--muted); transform: rotate(-45deg); transition: transform 160ms var(--ease-out); }
-details.later[open] summary::before { transform: rotate(45deg); }
-.count { color: var(--muted); font: 400 1rem var(--sans); }
-
-/* Floating brain-dump button on touch screens */
-.fab {
-  position: fixed; right: max(1rem, env(safe-area-inset-right, 0px)); bottom: calc(1rem + env(safe-area-inset-bottom, 0px));
-  background: var(--ink); color: var(--bg); border: 0; border-radius: 999px; padding: .9rem 1.3rem; font-weight: 600;
-  box-shadow: 0 6px 24px -8px rgb(0 0 0 / .35); transition: transform 120ms var(--ease-out);
-}
-.fab:active { transform: scale(.96); }
 @media (hover: hover) and (pointer: fine) {
-  .fab { display: none; }
   .ghost:hover, .icon:hover { background: var(--surface); color: var(--ink); }
   .inbox-link:hover, .stuck-link:hover { color: var(--accent); }
   .btn:not(:disabled):hover { border-color: var(--muted); }
@@ -281,7 +318,8 @@ details.later[open] summary::before { transform: rotate(45deg); }
   .panel :is(.grid, .cal) button:not(:disabled, [aria-pressed="true"]):hover { background: var(--accent-soft); }
   .clear:hover { color: var(--ink); }
   .tick:hover::before { border-color: var(--accent); }
-  .pick-list li:hover { border-color: var(--muted); }
+  .now .btn:not(.primary):hover { background: rgb(255 255 255 / .2); }
+  .tabs button:not([aria-current]):hover { color: var(--ink); }
 }
 @media (pointer: coarse) { .kbd-only { display: none; } }
 
@@ -298,10 +336,10 @@ details.later[open] summary::before { transform: rotate(45deg); }
 ::view-transition-new(root) { animation-duration: 200ms; animation-delay: 0ms; }
 ::view-transition-old(title) { animation: none; opacity: 0; } /* one title that grows; two would ghost when they wrap differently */
 ::view-transition-new(title) { animation: none; }
-::view-transition-image-pair(task) { overflow: clip; border-radius: 16px; animation: card-opens 500ms var(--ease-drawer) both; }
+::view-transition-image-pair(task) { overflow: clip; border-radius: 24px; animation: card-opens 500ms var(--ease-drawer) both; }
 [data-morph="close"]::view-transition-image-pair(task) { animation-name: card-closes; } /* not "reverse": the fades inside would inherit it */
-@keyframes card-opens { from, 25% { background-color: var(--surface); } to { background-color: transparent; } }
-@keyframes card-closes { from { background-color: transparent; } 40%, to { background-color: var(--surface); } }
+@keyframes card-opens { from { background-color: var(--surface); } 25%, to { background-color: var(--panel); } }
+@keyframes card-closes { from { background-color: var(--panel); } 40%, to { background-color: var(--surface); } }
 
 /* Dialogs */
 dialog {
@@ -351,7 +389,7 @@ dialog.dump-dlg { margin-top: 12vh; animation: none; }
 .way .add { margin: 0 0 1.25rem; padding: 3px; }
 .way .add input { background: var(--bg); }
 .way .rows { padding-bottom: .75rem; }
-.way .row { padding: 0; margin-bottom: .5rem; border: 0; border-radius: 12px; background: var(--bg); }
+.way .row { margin-bottom: .5rem; border-radius: 12px; background: var(--bg); }
 .way .row-main { padding: .75rem 1rem; border-radius: 12px; }
 #stuckDlg .btn.quiet { margin-left: -1.4rem; }
 
@@ -375,12 +413,12 @@ dialog.dump-dlg { margin-top: 12vh; animation: none; }
 .toast:has(button) { display: flex; align-items: center; justify-content: space-between; }
 .toast button { pointer-events: auto; flex: none; margin: -.5rem -.5rem -.5rem .5rem; min-height: 2.75rem; padding: .25rem .75rem; border: 0; background: none; color: inherit; font-weight: 600; text-decoration: underline; text-underline-offset: .2em; }
 .toast:not(.show) button { display: none; }
-@media (hover: hover) and (pointer: fine) { .toast { bottom: 2rem; } }
+@media (min-width: 56rem) { .toast { bottom: 2rem; } }
 
 @media (max-width: 30rem) {
-  .now { padding-top: 2rem; }
+  .disc { width: 5.5rem; height: 5.5rem; }
   .actions .btn { flex: 1 1 auto; padding: .7rem .5rem; white-space: nowrap; }
-  .row .ghost { padding: .5rem; }
+  .sheet .ghost { padding: .5rem; }
   /* Edit slides up from the bottom, where thumbs are */
   #editDlg { width: 100%; max-width: 100%; margin: auto 0 0; border-radius: 20px 20px 0 0; }
   #editDlg[open] { animation: sheet 320ms var(--ease-drawer); }
@@ -391,7 +429,7 @@ dialog.dump-dlg { margin-top: 12vh; animation: none; }
   *, *::before { transition-property: opacity, color, background-color, border-color, text-decoration-color !important; }
   dialog[open], #editDlg[open], .panel.enter { animation-name: fade; }
   @keyframes fade { from { opacity: 0; } }
-  .btn:active, .pick:active, .ghost:active, .icon:active, .fab:active { transform: none; }
+  .btn:active, .pick:active, .ghost:active, .icon:active { transform: none; }
   .toast, .toast.show { transform: translate(-50%, 0); }
 }
 </style>
@@ -400,9 +438,9 @@ dialog.dump-dlg { margin-top: 12vh; animation: none; }
 <div class="wrap">
   <header class="top">
     <svg class="mark" viewBox="0 48 256 160" aria-hidden="true"><path class="mark-step" d="M5 198A84 84 0 0 1 89 114V198Z"/><path class="mark-climb" d="M111 198A140 140 0 0 1 251 58V198Z"/></svg>
-    <p class="date" id="date"></p>
+    <p class="name">Today</p>
     <button class="ghost inbox-link" id="inboxBtn" hidden></button>
-    <button class="ghost kbd-only" data-act="dump">Brain dump<kbd>/</kbd></button>
+    <button class="ghost wide-only" data-act="dump">Brain dump<kbd class="kbd-only">/</kbd></button>
     <button class="icon" data-act="settings" aria-label="Settings">
       <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>
     </button>
@@ -410,7 +448,12 @@ dialog.dump-dlg { margin-top: 12vh; animation: none; }
   <p class="offline" id="offline" hidden>Can't reach your server, so changes are only kept in this browser for now. They'll save to the server once it's back.</p>
   <main id="app"></main>
 </div>
-<button class="fab" data-act="dump">Brain dump</button>
+<nav class="tabs" id="tabs" aria-label="Parts of the dashboard" hidden>
+  <button data-act="view" data-id="today"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 19.5a6 6 0 0 1 6-6v6zM12.5 19.5a9 9 0 0 1 9-13v13z"/></svg>Today</button>
+  <button data-act="view" data-id="up"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15.5" rx="3"/><path d="M3.5 10h17M8 3v4M16 3v4"/></svg>Coming up</button>
+  <button data-act="view" data-id="limits"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 17a8.5 8.5 0 1 1 16 0M12 14.5l3.5-4.5"/></svg>Limits</button>
+  <button data-act="dump"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 17.5h6M10 20.5h4M12 3.5a6 6 0 0 0-3.6 10.8c.6.5.9 1.2.9 2v1.2h5.4v-1.2c0-.8.3-1.5.9-2A6 6 0 0 0 12 3.5z"/></svg>Brain dump</button>
+</nav>
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
 <dialog id="dumpDlg" class="dump-dlg" aria-label="Brain dump">
@@ -460,6 +503,15 @@ dialog.dump-dlg { margin-top: 12vh; animation: none; }
     <div class="way" style="border:0"><ul class="rows" id="roomList"></ul></div>
     <div class="dlg-actions"><button class="btn quiet" type="button" data-act="close">Cancel</button></div>
   </div>
+</dialog>
+
+<dialog id="limDlg" aria-labelledby="limHead">
+  <form class="dlg" id="limForm" novalidate>
+    <h2 id="limHead" tabindex="-1" autofocus style="outline:0">Edit weekly limits</h2>
+    <ul class="lim-list" id="limList"></ul>
+    <button class="btn" type="button" data-act="limadd">Add a limit</button>
+    <div class="dlg-actions"><button class="btn primary" type="submit">Save</button><button class="btn quiet" type="button" data-act="close">Cancel</button></div>
+  </form>
 </dialog>
 
 <dialog id="sortDlg" aria-labelledby="sortHead">
@@ -636,34 +688,75 @@ function rollForward(t) {
   if (t.day > now && t.list === 'today') { stopWork(t); t.list = 'later'; if (S.nowId === t.id) S.nowId = null; }
 }
 // The one thing to show at the top: the soonest today or tomorrow. A timed task stays up for 15 minutes after it starts.
-const nextUp = () => S.tasks.filter(t => t.list !== 'done' && hasDay(t) && t.day >= todayStr() && t.day <= dayStr(1)
+const nextUp = () => S.tasks.filter(t => t.list !== 'done' && hasDay(t) && t.day >= todayStr() && t.day <= (nowTask() && !home ? todayStr() : dayStr(1)) // inside a task, tomorrow can wait
   && !(t.day !== todayStr() && (t.repeat === 'day' || t.repeat === 'weekday')) // or it would say the same thing every evening
-  && (t.time ? atTime(t) > Date.now() - 15 * 60000 : t.day !== todayStr() || (t.list === 'later' && !t.shelved))).sort((a, b) => atTime(a) - atTime(b))[0];
+  && !(t.id === S.nowId && !home) // you're already looking at it
+  && !(t.list === 'today' && atTime(t) - Date.now() > 3600000) // already in the list, so only worth a reminder in the last hour
+  && (t.time ? atTime(t) > Date.now() - 15 * 60000 : t.day !== todayStr())).sort((a, b) => atTime(a) - atTime(b))[0];
 function nextText(t) {
   const left = atTime(t) - Date.now();
   if (t.day !== todayStr() || !t.time) return whenText(t).replace(/^T(?=o)/, 't');
   return left <= 0 ? `now, ${clockTime(t)}` : `in ${dur(Math.ceil(left / 60000))}, at ${clockTime(t)}`;
 }
-// Weekly limits, starting fresh every Monday: S.week = { start, used: [keys ticked off], misc: [cents] }.
-const ONCE_A_WEEK = { out: 'Order out', eat: 'Go to a restaurant' }, MISC_LIMIT = 5000;
+// Weekly limits. S.limits = [{ id, name, type: 'count' | 'money', max }], money in cents. S.limitWeek = { start, log: { id: [amounts] } }, fresh every Monday.
+const START_LIMITS = [{ id: 'out', name: 'Order out', type: 'count', max: 1 }, { id: 'eat', name: 'Go to a restaurant', type: 'count', max: 1 }, { id: 'misc', name: 'Misc purchases', type: 'money', max: 5000 }];
+const MAX_TIMES = 7;
+const limits = () => Array.isArray(S.limits) ? S.limits : START_LIMITS;
 const weekStart = () => dayStr(-((new Date().getDay() + 6) % 7));
-const week = () => S.week?.start === weekStart() ? S.week : { start: weekStart(), used: [], misc: [] };
-const money = c => `$${c % 100 ? (c / 100).toFixed(2) : c / 100}`;
-const miscSpent = w => w.misc.reduce((a, c) => a + c, 0);
-function weekHTML() {
-  const w = week(), spent = miscSpent(w), left = MISC_LIMIT - spent;
-  return `<section class="section" id="week" data-start="${w.start}" aria-labelledby="week-h"><h2 id="week-h" tabindex="-1">This week</h2>
-    <ul class="rows">${Object.entries(ONCE_A_WEEK).map(([k, name]) => { const on = w.used.includes(k); return `<li class="row">
-      <button class="row-main week-check" data-act="week" data-id="${k}" aria-pressed="${on}"><span class="tick"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 8.5l3.5 3.5L13 4.5"/></svg></span>
-        <span><span class="row-title">${name}</span><span class="row-meta">${on ? 'Used. Next one from Monday.' : '1 left this week'}</span></span></button></li>`; }).join('')}</ul>
-    <div class="week-misc"><p><b>${left >= 0 ? `${money(left)} left` : `${money(-left)} over`}</b> for misc purchases</p>
-      <p class="row-meta">${money(spent)} of ${money(MISC_LIMIT)} spent</p>
-      <div class="goal-bar" aria-hidden="true"><span style="width:${Math.min(100, spent / MISC_LIMIT * 100)}%"></span></div>
-      <form class="add" data-form="misc"><input name="amount" type="number" inputmode="decimal" min="0.01" max="9999" step="0.01" required placeholder="$ spent" aria-label="Amount spent, in dollars" enterkeyhint="done"><button class="btn">Add</button>
-        ${w.misc.length ? `<button type="button" class="ghost" data-act="unspend">Remove last (${money(w.misc.at(-1))})</button>` : ''}</form></div>
-  </section>`;
+function week() {
+  const start = weekStart(); if (S.limitWeek?.start === start) return S.limitWeek;
+  const old = S.week?.start === start ? S.week : null; // the first version's shape
+  return { start, log: old ? { ...Object.fromEntries(old.used.map(k => [k, [1]])), misc: old.misc } : {} };
 }
-function changeWeek(change) { const w = S.week = week(); change(w); save(); render(); }
+function changeWeek(change) { const w = week(); change(w.log); S.limitWeek = w; delete S.week; save(); render(); }
+const money = c => `$${c % 100 ? (c / 100).toFixed(2) : c / 100}`;
+const CHECK = '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 8.5l3.5 3.5L13 4.5"/></svg>';
+function limitHTML(l, log) {
+  const used = log[l.id] || [], id = esc(l.id), name = esc(l.name);
+  if (l.type === 'count') {
+    const left = l.max - used.length;
+    return `<div class="limit limit-top"><div class="limit-name">${name}<div class="limit-left">${left > 0 ? `${left} left` : 'Used, back on Monday'}</div></div>
+      <div class="pips">${Array.from({ length: l.max }, (_, i) => `<button class="tick" data-act="use" data-id="${id}" data-i="${i}" aria-pressed="${i < used.length}" aria-label="${name}, ${i + 1} of ${l.max}">${CHECK}</button>`).join('')}</div></div>`;
+  }
+  const spent = used.reduce((a, c) => a + c, 0), left = l.max - spent;
+  return `<div class="limit"><div class="limit-top"><span class="limit-name">${name}</span><span class="limit-left"><b>${money(Math.abs(left))}</b> ${left < 0 ? 'over' : 'left'} of ${money(l.max)}</span></div>
+    <div class="goal-bar" aria-hidden="true"><span style="width:${Math.min(100, spent / l.max * 100)}%"></span></div>
+    <form class="add" data-form="spend" data-id="${id}"><input name="amount" type="number" inputmode="decimal" min="0.01" max="9999" step="0.01" required placeholder="$ spent" aria-label="Amount spent on ${name}, in dollars" enterkeyhint="done"><button class="btn">Add</button>
+      ${used.length ? `<button type="button" class="ghost" data-act="unspend" data-id="${id}" aria-label="Remove the last amount, ${money(used.at(-1))}">Undo ${money(used.at(-1))}</button>` : ''}</form></div>`;
+}
+function limitsHTML() {
+  const w = week(), all = limits();
+  return `<section class="block" id="week" data-part="limits" data-start="${w.start}" aria-labelledby="week-h"><div class="head"><h2 id="week-h" tabindex="-1">Weekly limits</h2><button class="ghost" data-act="limits">Edit</button></div>
+    <div class="sheet">${all.map(l => limitHTML(l, w.log)).join('') || '<p class="hint limit">No limits set. Tap Edit to add one.</p>'}</div></section>`;
+}
+// The Edit limits box works on a copy; nothing changes until Save.
+let limDraft = [];
+function drawLimits() {
+  $('#limList').innerHTML = limDraft.map((l, i) => `<li class="lim-row">
+    <input name="name" maxlength="40" autocomplete="off" value="${esc(l.name)}" placeholder="What to limit" aria-label="Limit ${i + 1}, name">
+    <div><div class="seg" role="group" aria-label="Count in">${[['count', 'Times'], ['money', 'Dollars']].map(([k, label]) => `<button type="button" data-act="limtype" data-id="${i}" data-type="${k}" aria-pressed="${l.type === k}">${label}</button>`).join('')}</div>
+      <input name="max" inputmode="decimal" autocomplete="off" maxlength="8" value="${esc(l.max)}" placeholder="${l.type === 'count' ? '1 to 7' : '$'}" aria-label="Most per week">
+      <button type="button" class="icon" data-act="limdel" data-id="${i}" aria-label="Remove ${esc(l.name) || 'this limit'}">${icon('close')}</button></div></li>`).join('');
+}
+const readLimits = () => document.querySelectorAll('.lim-row').forEach((li, i) => { limDraft[i].name = li.querySelector('[name="name"]').value.trim(); limDraft[i].max = li.querySelector('[name="max"]').value.trim(); });
+function openLimits() {
+  limDraft = limits().map(l => ({ ...l, max: String(l.type === 'money' ? l.max / 100 : l.max) }));
+  drawLimits(); $('#limDlg').showModal();
+}
+function saveLimits() {
+  readLimits();
+  const out = [];
+  for (const [i, l] of limDraft.entries()) {
+    const li = document.querySelectorAll('.lim-row')[i], num = +l.max.replace(/[$,\s]/g, ''), bad = (field, msg) => { const el = li.querySelector(`[name="${field}"]`); el.setCustomValidity(msg); el.reportValidity(); };
+    if (!l.name) return bad('name', 'Give this limit a name.');
+    if (l.type === 'count' && !(Number.isInteger(num) && num >= 1 && num <= MAX_TIMES)) return bad('max', `Use a whole number from 1 to ${MAX_TIMES}.`);
+    if (l.type === 'money' && !(num >= 1 && num <= 99999)) return bad('max', 'Use an amount from $1 to $99,999.');
+    out.push({ ...l, max: l.type === 'money' ? Math.round(num * 100) : num });
+  }
+  const before = limits();
+  changeWeek(log => { for (const b of before) if (out.find(l => l.id === b.id)?.type !== b.type) delete log[b.id]; S.limits = out; }); // removed, or now counted differently
+  $('#limDlg').close(); toast('Limits saved.');
+}
 // Keeps Today at 3 while more is set for today, soonest first. Tasks moved out by hand come last, and only when
 // `all` is on: that's when a place has just opened up. `except` is the one that just made room.
 function fillToday(all, except) {
@@ -706,9 +799,9 @@ function addTask(title, list, { goal = null, day = null, time = null, repeat = n
   title = title.trim(); if (!title) return false;
   const when = { day }; setRepeat(when, repeat); day = when.day;
   if (day) list = 'later'; // tidyDays brings it into Today if that's its day
-  if (list === 'today' && today().length >= TODAY_MAX) { list = 'later'; toast('Today already has 3, so this went to Later.'); }
-  S.tasks.push({ id: uid(), title, step: '', area: null, goal, spent: 0, ...when, time, list, created: Date.now(), startedAt: null, doneAt: null });
-  if (day) { const t = S.tasks.at(-1); tidyDays(); if (t.list === 'later') toast(`Saved for ${whenText(t).replace(/^T(?=o)/, 't')}.`); }
+  if (list === 'today' && today().length >= TODAY_MAX) { list = 'later'; day ||= todayStr(); } // waits in Coming up today until there's room
+  S.tasks.push({ id: uid(), title, step: '', area: null, goal, spent: 0, ...when, day, time, list, created: Date.now(), startedAt: null, doneAt: null });
+  if (day) { const t = S.tasks.at(-1); tidyDays(); if (t.list === 'later') toast(t.day === todayStr() ? "Saved. It joins today when there's room." : `Saved for ${whenText(t).replace(/^T(?=o)/, 't')}.`); }
   save(); return true;
 }
 function moveTo(id, list) {
@@ -731,7 +824,7 @@ function morph(kind, id, draw) {
   const name = onNow => {
     const title = onNow ? $('#now-title') : cardTitle(id);
     const parts = { title, task: kind === 'stay' ? null : onNow ? $('.now') : title?.closest('li'), timer: kind === 'stay' && $('.timer, .focus'),
-      actions: kind === 'stay' && $('.now .actions'), stuck: kind === 'stay' && $('.stuck-link'), also: kind === 'stay' && $('#app > .section'), week: $('#week'), soonToday: $('#soonTodayBox'), soon: $('#soonBox'), later: $('#laterBox') };
+      actions: kind === 'stay' && $('.now .actions'), stuck: kind === 'stay' && $('.stuck-link') };
     document.querySelectorAll('[style*="view-transition-name"]').forEach(el => { el.style.viewTransitionName = ''; });
     for (const k in parts) if (parts[k]) parts[k].style.viewTransitionName = k;
     if (title) title.style.width = 'fit-content'; // so the title scales by its text, not by its box
@@ -744,9 +837,10 @@ function morph(kind, id, draw) {
 const toTop = () => { scrollTo(0, 0); $('#now-title')?.focus({ preventScroll: true }); };
 // Going back to the list leaves a started task (and its timer) running; `home` only says which screen this device shows.
 // Opening a task adds a history step, so the phone's back gesture returns to the list instead of leaving the page.
-let home = false;
+let home = false, view = 'today'; // view: which tab narrow screens show
 function goHome() {
   const t = nowTask(); if (!t || home) return;
+  view = 'today';
   if (t.startedAt) home = true; else { S.nowId = null; save(); }
   morph('close', t.id, () => { render(); toTop(); });
 }
@@ -814,7 +908,7 @@ function tick() {
   if (canRedraw()) redraw();
 }
 // Redrawing would wipe a half-typed task or an open dialog, so wait until they're finished.
-const canRedraw = () => !(morphing || $('.finishing') || document.activeElement.closest('#app input') || [...document.querySelectorAll('#app .composer input[name="title"]')].some(i => i.value) || document.querySelector('dialog[open]'));
+const canRedraw = () => !(morphing || $('.finishing') || document.activeElement.closest('#app input') || [...document.querySelectorAll('#app .composer input[name="title"], #app input[name="amount"]')].some(i => i.value) || document.querySelector('dialog[open]'));
 function redraw() {
   const { act, id } = document.activeElement.dataset;
   render(); if (act) [...document.querySelectorAll(`#app [data-act="${act}"]`)].find(b => b.dataset.id === id)?.focus();
@@ -849,21 +943,24 @@ function finish() {
 }
 
 /* ---------- Rendering ---------- */
+function showTab(open) {
+  $('#app').dataset.view = open ? 'now' : view; $('#tabs').hidden = open;
+  document.querySelectorAll('#tabs [data-act="view"]').forEach(b => b.dataset.id === view ? b.setAttribute('aria-current', 'page') : b.removeAttribute('aria-current'));
+}
 function render() {
   if (S.theme === 'system') delete document.documentElement.dataset.theme;
   else document.documentElement.dataset.theme = S.theme;
-  const narrow = innerWidth < 480;
-  $('#date').textContent = new Date().toLocaleDateString(undefined, { weekday: narrow ? 'short' : 'long', month: narrow ? 'short' : 'long', day: 'numeric' });
   const n = S.inbox.length;
   $('#inboxBtn').hidden = !n;
   $('#inboxBtn').textContent = n === 1 ? 'Sort 1 thought' : `Sort ${n} thoughts`;
 
   const active = nowTask(); if (!active) home = false;
-  const t = home ? null : active, list = today(), lat = later(), tm = timerOf(active), over = tm && !tm.left, brk = tm?.brk, longOver = over && !brk && tm.min >= 10;
+  const t = home ? null : active, list = today(), tm = timerOf(active), over = tm && !tm.left, brk = tm?.brk, longOver = over && !brk && tm.min >= 10;
   const doneToday = S.tasks.filter(x => x.list === 'done' && new Date(x.doneAt).toDateString() === new Date().toDateString()).length;
   const full = list.length >= TODAY_MAX;
-  const meta = x => [hasDay(x) && whenText(x), REPEATS[x.repeat] && `Repeats ${REPEATS[x.repeat].toLowerCase()}`, areaName(x.area), +x.goal && goalText(x), x.step && `First step: ${x.step}`].filter(Boolean).map(esc).join('<br>');
-  const tickBox = x => `<button class="tick" data-act="tick" data-id="${esc(x.id)}" aria-label="Mark done: ${esc(x.title)}"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 8.5l3.5 3.5L13 4.5"/></svg></button>`;
+  const meta = x => { const bits = [hasDay(x) && (x.day === todayStr() ? x.time && clockTime(x) : whenText(x)), REPEATS[x.repeat] && [REPEATS[x.repeat]], areaName(x.area), +x.goal && goalText(x)].filter(Boolean); return bits.length ? `<span class="meta">${bits.map(b => Array.isArray(b) ? `<span>${icon('repeat')}${esc(b[0])}</span>` : `<span>${esc(b)}</span>`).join('')}</span>` : ''; };
+  const editBtn = x => `<button class="icon" data-act="edit" data-id="${esc(x.id)}" aria-label="Edit ${esc(x.title)}">${icon('edit')}</button>`;
+  const tickBox = x => `<button class="tick" data-act="tick" data-id="${esc(x.id)}" aria-label="Mark done: ${esc(x.title)}">${CHECK}</button>`;
   for (const k in drafts) if (k !== 'edit') { delete drafts[k]; delete openOpt[k]; delete calMonth[k]; } // the boxes are drawn fresh and empty
   let boxes = 0;
   const addForm = (where, label) => {
@@ -874,19 +971,18 @@ function render() {
   };
   let html = '';
   tabTitle(tm);
-  const next = nextUp(), soon = upcoming();
+  const next = nextUp(), nextHTML = next ? `<button class="next" data-act="edit" data-id="${esc(next.id)}">${icon('goal')}<span><b>${esc(next.title)}</b> <span id="nextWhen" data-id="${esc(next.id)}">${esc(nextText(next))}</span></span></button>` : '';
   if (t) html += `<button class="back" data-act="home">${icon('left')}All tasks</button>`;
-  if (next) html += `<button class="next" data-act="edit" data-id="${esc(next.id)}"><b>${esc(next.title)}</b> <span id="nextWhen" data-id="${esc(next.id)}">${esc(nextText(next))}</span></button>`;
 
   if (t) {
-    html += `<section class="now" aria-labelledby="now-title">
+    html += `${nextHTML}<section class="now" aria-labelledby="now-title">
       <h1 class="now-title${t.title.length > 60 ? ' long' : ''}" id="now-title" tabindex="-1"><span class="sr-only">Now: </span>${esc(t.title)}</h1>
       ${t.area ? `<span class="area-tag">${esc(areaName(t.area))}</span>` : ''}
       ${t.step
         ? `<div class="step"><p class="step-label">First tiny step</p><p class="step-text">${esc(t.step)}</p></div>`
         : `<div><button class="ghost step-add" data-act="edit" data-id="${esc(t.id)}" data-focus="fStep">Add a first tiny step</button></div>`}
-      ${+t.goal ? `<div class="goal"><p id="goalText">${goalText(t)}${spentNow(t) || tm ? '' : '. Focus timers count toward it.'}</p><div class="goal-bar" aria-hidden="true"><span id="goalBar" style="width:${goalPct(t)}"></span></div></div>` : ''}
-      <div class="actions">
+      ${+t.goal ? `<div class="goal"><p id="goalText">${goalText(t)}</p><div class="goal-bar" aria-hidden="true"><span id="goalBar" style="width:${goalPct(t)}"></span></div></div>` : ''}
+      <div class="now-foot"><div class="actions">
         ${brk
           ? `<button class="btn primary" data-act="start">Back to it</button><button class="btn" data-act="done">Done</button>`
           : t.startedAt
@@ -902,52 +998,42 @@ function render() {
       ${!tm || (over && brk) ? `<div class="focus" role="group" aria-label="Focus timer"><span>Focus for how many minutes?</span>${FOCUS_MIN.map(m => `<button class="btn" data-act="focus" data-min="${m}" aria-label="${m} minutes">${m}</button>`).join('')}<button class="btn" data-act="custom" aria-expanded="false">Custom</button>
         <form class="add" data-form="custom" hidden><input name="min" type="number" inputmode="numeric" min="1" max="180" required value="${+S.customMin || ''}" placeholder="1 to 180" aria-label="Minutes" enterkeyhint="go"><button class="btn primary">Start</button></form></div>` : ''}
       ${brk ? '' : `<button class="ghost stuck-link" data-act="stuck">I'm stuck</button>`}
-    </section>`;
-    const others = list.filter(x => x !== t);
-    html += `<section class="section" aria-labelledby="also-h"><h2 id="also-h">Also today</h2>
-      ${others.length ? `<ul class="rows">${others.map(x => `<li class="row">${tickBox(x)}
-        <button class="row-main" data-act="pick" data-id="${esc(x.id)}" aria-label="Make this Now: ${esc(x.title)}"><span class="row-title">${esc(x.title)}</span>${meta(x) ? `<span class="row-meta">${meta(x)}</span>` : ''}</button>
-        <button class="ghost" data-act="edit" data-id="${esc(x.id)}">Edit</button></li>`).join('')}</ul>` : `<p class="hint" style="margin-top:0">Nothing else today. That's plenty.</p>`}
-      ${full ? `<p class="hint">Today is full. New tasks go to Later.</p>${addForm('later', 'Add to Later')}` : addForm('today', 'Add to today')}
-    </section>`;
-  } else if (list.length) {
-    html += `<section class="now" aria-labelledby="now-title">
-      <h1 class="now-title" id="now-title" tabindex="-1">${active ? 'Today' : 'Pick one to start.'}</h1>
-      <ul class="pick-list">${list.map(x => `<li>${tickBox(x)}
-        <button class="pick" data-act="pick" data-id="${esc(x.id)}"><span class="pick-title">${esc(x.title)}</span>${x === active ? `<span class="live">${!tm ? "You're on it" : !tm.left ? (brk ? "Break's over" : "Time's up") : `<span id="clock">${clock(tm.left)}</span> ${brk ? 'left of your break' : 'left'}${tm.paused ? ', paused' : ''}`}</span>` : ''}${meta(x) ? `<span class="pick-meta">${meta(x)}</span>` : ''}</button>
-        <button class="ghost" data-act="edit" data-id="${esc(x.id)}">Edit</button></li>`).join('')}</ul>
-      ${full ? addForm('later', 'Add to Later') : addForm('today', 'Add to today')}
-      ${doneToday ? `<p class="done-note">${doneToday} done today.</p>` : ''}
-    </section>`;
-  } else {
-    html += `<section class="now" aria-labelledby="now-title">
-      <h1 class="now-title" id="now-title" tabindex="-1">${doneToday ? 'Today is clear.' : "What's one thing for today?"}</h1>
-      ${doneToday ? `<p class="done-note">${doneToday} done. Add another, or call it a day.</p>` : ''}
-      ${addForm('today', 'Type a task and press Enter')}
-      ${lat.length ? `<p class="hint">Or pull one in from Later below.</p>` : ''}
-    </section>`;
+    </div></section>`;
+  } else html = listHTML();
+
+  function listHTML() {
+    const lat = later(), soon = upcoming(), soonToday = soon.filter(x => x.day === todayStr()), soonLater = soon.filter(x => x.day !== todayStr());
+    const left = list.length + soonToday.length, total = doneToday + left;
+    const head = active ? "You're on it" : list.length ? 'Pick one to start' : doneToday ? 'Today is clear' : "What's one thing for today?";
+    const row = x => `<li><button class="row-main" data-act="edit" data-id="${esc(x.id)}"><span class="row-title">${esc(x.title)}</span>${meta(x)}</button>
+      <button class="ghost" data-act="totoday" data-id="${esc(x.id)}">${full ? 'Swap in' : 'To today'}</button></li>`;
+    const group = (name, tasks, form = '') => tasks.length || form ? `<div class="group"><h3>${name}${tasks.length ? ` (${tasks.length})` : ''}</h3><ul class="sheet">${tasks.map(row).join('')}${form && `<li class="add-row">${form}</li>`}</ul></div>` : '';
+    return `<div class="col"><div data-part="today">
+      <section class="hero" aria-labelledby="now-title">
+        <p>${new Date().toLocaleDateString(undefined, { weekday: 'long', month: 'long', day: 'numeric' })}</p>
+        <h1 class="now-title" id="now-title" tabindex="-1">${head}</h1>
+        <div class="hero-foot"><p>${!total ? '' : doneToday ? `${doneToday} of ${total} done` : `${total} for today`}</p>${climb(doneToday, total)}</div>
+      </section>
+      ${nextHTML}
+      <ul class="sheet pick-list">${list.map(x => `<li>${tickBox(x)}
+        <button class="pick" data-act="pick" data-id="${esc(x.id)}"><span class="pick-title">${esc(x.title)}</span>${x === active ? `<span class="live">${!tm ? 'Started' : !tm.left ? (brk ? "Break's over" : "Time's up") : `<span id="clock">${clock(tm.left)}</span> ${brk ? 'left of your break' : 'left'}${tm.paused ? ', paused' : ''}`}</span>` : ''}${meta(x)}</button>
+        ${editBtn(x)}</li>`).join('')}<li class="add-row">${addForm('today', 'Add a task for today')}</li></ul></div>
+      <div class="no-day" data-part="up">${group('Later, no day set', lat, addForm('later', 'Add to Later'))}</div>
+    </div>
+    <div class="col">${limitsHTML()}
+      <section class="block" data-part="up" aria-labelledby="up-h"><div class="head"><h2 id="up-h" tabindex="-1">Coming up</h2></div>${soon.length ? '' : '<p class="hint">Nothing planned. Tasks with a day show up here.</p>'}
+        ${group('Today', soonToday)}${group('Later days', soonLater)}
+      </section></div>`;
   }
-
-  if (!t) html += weekHTML();
-  const soonBox = (id, name, tasks) => tasks.length ? `<details class="later" id="${id}">
-    <summary>${name} <span class="count">${tasks.length}</span></summary>
-    <ul class="rows">${tasks.map(x => `<li class="row">
-      <button class="row-main" data-act="edit" data-id="${esc(x.id)}"><span class="row-title">${esc(x.title)}</span><span class="row-meta">${meta(x)}</span></button>
-      <button class="ghost" data-act="totoday" data-id="${esc(x.id)}">${full ? 'Swap in' : 'To today'}</button></li>`).join('')}</ul>
-  </details>` : '';
-  html += soonBox('soonTodayBox', 'Coming up today', soon.filter(x => x.day === todayStr())) + soonBox('soonBox', 'Coming up on later days', soon.filter(x => x.day !== todayStr()));
-  html += `<details class="later" id="laterBox" ${lat.length && !list.length ? 'open' : ''}>
-    <summary>Later <span class="count">${lat.length}</span></summary>
-    ${lat.length ? `<ul class="rows">${lat.map(x => `<li class="row">
-      <button class="row-main" data-act="edit" data-id="${esc(x.id)}"><span class="row-title">${esc(x.title)}</span>${meta(x) ? `<span class="row-meta">${meta(x)}</span>` : ''}</button>
-      <button class="ghost" data-act="totoday" data-id="${esc(x.id)}">${full ? 'Swap in' : 'To today'}</button></li>`).join('')}</ul>`
-      : `<p class="hint">Nothing here. Things you're not doing today can wait here.</p>`}
-    ${addForm('later', 'Add to Later')}
-  </details>`;
-
-  const open = ['#soonTodayBox', '#soonBox', '#laterBox'].filter(s => $(s)?.open);
   $('#app').innerHTML = html;
-  open.forEach(s => { if ($(s)) $(s).open = true; });
+  showTab(!!t);
+}
+// Today drawn as the logo's climb: one step per task, filled in as they get done. Seven steps at most, so a busy day still fits.
+function climb(done, total) {
+  const n = Math.min(total || 5, 7), lit = !total ? 0 : done === total ? n : Math.min(n - 1, Math.round(done / total * n)), size = i => 14 + i * 7, h = size(n - 1);
+  let x = 0;
+  const steps = Array.from({ length: n }, (_, i) => { const s = size(i), d = `M${x} ${h}A${s} ${s} 0 0 1 ${x + s} ${h - s}V${h}Z`; x += s + 4; return `<path${i < lit ? ' class="lit"' : ''} d="${d}"/>`; }).join('');
+  return `<svg class="climb" width="${x - 4}" height="${h}" viewBox="0 0 ${x - 4} ${h}" aria-hidden="true">${steps}</svg>`;
 }
 
 /* ---------- Options: day and time, repeat, goal, life area ---------- */
@@ -958,7 +1044,7 @@ const ICON = {
   repeat: '<path d="M17 3l3.5 3.5L17 10"/><path d="M3.5 12v-1.5a4 4 0 0 1 4-4h13M7 21l-3.5-3.5L7 14"/><path d="M20.5 12v1.5a4 4 0 0 1-4 4h-13"/>',
   goal: '<circle cx="12" cy="13.5" r="7.5"/><path d="M12 9.5v4l2.5 1.5M9.5 2.5h5"/>',
   area: '<path d="M3.5 12V5.5a2 2 0 0 1 2-2H12l8.5 8.5-8.5 8.5z"/><path d="M8 8h.01"/>',
-  plus: '<path d="M12 5v14M5 12h14"/>', left: '<path d="M14.5 5.5L8 12l6.5 6.5"/>', right: '<path d="M9.5 5.5L16 12l-6.5 6.5"/>', down: '<path d="M5.5 9l6.5 6.5L18.5 9"/>',
+  plus: '<path d="M12 5v14M5 12h14"/>', close: '<path d="M6 6l12 12M18 6L6 18"/>', edit: '<path d="M4 20l1-4L16.5 4.5l3 3L8 19z"/>', left: '<path d="M14.5 5.5L8 12l6.5 6.5"/>', right: '<path d="M9.5 5.5L16 12l-6.5 6.5"/>', down: '<path d="M5.5 9l6.5 6.5L18.5 9"/>',
 };
 const icon = (name, cls = '') => `<svg class="i ${cls}" viewBox="0 0 24 24" aria-hidden="true">${ICON[name]}</svg>`;
 const OPT = { area: 'Life area', day: 'Day and time', repeat: 'Repeat', goal: 'Time goal' };
@@ -1147,8 +1233,13 @@ document.addEventListener('click', e => {
       if (!f.hidden) f.elements.min.select();
       break;
     }
-    case 'week': changeWeek(w => { w.used = w.used.includes(id) ? w.used.filter(k => k !== id) : [...w.used, id]; }); $(`[data-act="week"][data-id="${id}"]`).focus({ preventScroll: true }); break;
-    case 'unspend': changeWeek(w => { w.misc.pop(); }); $('#week-h').focus({ preventScroll: true }); break;
+    case 'use': changeWeek(log => { const l = log[id] ||= []; b.getAttribute('aria-pressed') === 'true' ? l.pop() : l.push(1); }); [...document.querySelectorAll('[data-act="use"]')].find(x => x.dataset.id === id && x.dataset.i === b.dataset.i)?.focus({ preventScroll: true }); break;
+    case 'unspend': changeWeek(log => { log[id]?.pop(); }); $('#week-h').focus({ preventScroll: true }); break;
+    case 'limits': openLimits(); break;
+    case 'limadd': readLimits(); limDraft.push({ id: uid(), name: '', type: 'count', max: '' }); drawLimits(); [...document.querySelectorAll('.lim-row [name="name"]')].at(-1).focus(); break;
+    case 'limdel': readLimits(); limDraft.splice(+id, 1); drawLimits(); $('#limHead').focus(); break;
+    case 'limtype': readLimits(); limDraft[id].type = b.dataset.type; drawLimits(); document.querySelector(`[data-act="limtype"][data-id="${id}"][data-type="${b.dataset.type}"]`).focus(); break;
+    case 'view': view = id; showTab(false); scrollTo(0, 0); break; // no redraw, so a half-typed task stays
     case 'break': if (t) startTimer(breakFor(+t.timerMin), true); break;
     case 'swap': { // the choice can come from Later, or be gone if another device changed things
       $('#stuckDlg').close(); const x = find(id); if (!x || x.list === 'done') break;
@@ -1156,7 +1247,7 @@ document.addEventListener('click', e => {
       pick(id); break;
     }
     case 'edit': openEdit(id, b.dataset.focus); break;
-    case 'totoday': today().length >= TODAY_MAX ? openRoom(id) : moveTo(id, 'today'); break;
+    case 'totoday': today().length >= TODAY_MAX ? openRoom(id) : (moveTo(id, 'today'), toast('Moved to today.')); break;
     case 'swapin': swapIn(id, b.dataset.out); break;
     case 'dump': openDump(); break;
     case 'settings': openSettings(); break;
@@ -1202,10 +1293,12 @@ document.addEventListener('submit', e => {
   e.preventDefault(); S.customMin = +f.elements.min.value; startTimer(S.customMin); // the browser has already checked it's a whole number from 1 to 180
 });
 document.addEventListener('submit', e => {
-  const f = e.target.closest('[data-form="misc"]'); if (!f) return;
+  const f = e.target.closest('[data-form="spend"]'); if (!f) return;
   e.preventDefault(); const cents = Math.round(f.elements.amount.value * 100); // the browser has already checked it's a real amount
-  changeWeek(w => { w.misc.push(cents); }); $('#week-h').focus({ preventScroll: true });
+  changeWeek(log => { (log[f.dataset.id] ||= []).push(cents); }); $('#week-h').focus({ preventScroll: true });
 });
+$('#limForm').addEventListener('submit', e => { e.preventDefault(); saveLimits(); });
+$('#limForm').addEventListener('input', e => e.target.setCustomValidity(''));
 $('#dumpForm').addEventListener('submit', e => {
   e.preventDefault();
   const text = $('#dumpInput').value.trim(); if (!text) return;
