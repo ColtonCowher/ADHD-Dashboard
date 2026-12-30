@@ -24,6 +24,7 @@ The logo is a small first step in front of a big climb. The step carries the col
 
 ## Features
 
+- Weekly spending limits: two once-a-week check-offs and a small budget that starts fresh every Monday
 - Focus timers you can pause, with break prompts, plus time goals that fill as you focus
 - "I'm stuck" help: do just two minutes, make the task smaller, or swap it
 - Days, times and repeating tasks that never pile up

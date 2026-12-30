@@ -108,6 +108,14 @@ kbd {
 .pick-list .tick { margin-left: .5rem; }
 .pick-list .tick + .pick { padding-left: .4rem; }
 .row .tick { margin-left: -.6rem; }
+[aria-pressed="true"] > .tick::before { background: var(--accent); border-color: var(--accent); }
+[aria-pressed="true"] > .tick svg { opacity: 1; }
+.week-check { display: flex; align-items: center; gap: .4rem; padding: .35rem 0; }
+.week-misc { padding: .9rem 0 1.5rem; }
+.week-misc p { margin: 0; }
+.week-misc .goal-bar { margin-top: .6rem; }
+.week-misc .add input { flex: 1; min-width: 8rem; max-width: 12rem; }
+.week-misc .add .ghost { padding-left: 0; }
 .area-tag { display: inline-block; margin-top: .9rem; color: var(--muted); font-size: .95rem; }
 .step {
   margin: 2rem 0 0; padding: 1.1rem 1.25rem; background: var(--accent-soft); border-radius: 14px; max-width: 36rem;
@@ -636,6 +644,26 @@ function nextText(t) {
   if (t.day !== todayStr() || !t.time) return whenText(t).replace(/^T(?=o)/, 't');
   return left <= 0 ? `now, ${clockTime(t)}` : `in ${dur(Math.ceil(left / 60000))}, at ${clockTime(t)}`;
 }
+// Weekly limits, starting fresh every Monday: S.week = { start, used: [keys ticked off], misc: [cents] }.
+const ONCE_A_WEEK = { out: 'Order out', eat: 'Go to a restaurant' }, MISC_LIMIT = 5000;
+const weekStart = () => dayStr(-((new Date().getDay() + 6) % 7));
+const week = () => S.week?.start === weekStart() ? S.week : { start: weekStart(), used: [], misc: [] };
+const money = c => `$${c % 100 ? (c / 100).toFixed(2) : c / 100}`;
+const miscSpent = w => w.misc.reduce((a, c) => a + c, 0);
+function weekHTML() {
+  const w = week(), spent = miscSpent(w), left = MISC_LIMIT - spent;
+  return `<section class="section" id="week" data-start="${w.start}" aria-labelledby="week-h"><h2 id="week-h" tabindex="-1">This week</h2>
+    <ul class="rows">${Object.entries(ONCE_A_WEEK).map(([k, name]) => { const on = w.used.includes(k); return `<li class="row">
+      <button class="row-main week-check" data-act="week" data-id="${k}" aria-pressed="${on}"><span class="tick"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 8.5l3.5 3.5L13 4.5"/></svg></span>
+        <span><span class="row-title">${name}</span><span class="row-meta">${on ? 'Used. Next one from Monday.' : '1 left this week'}</span></span></button></li>`; }).join('')}</ul>
+    <div class="week-misc"><p><b>${left >= 0 ? `${money(left)} left` : `${money(-left)} over`}</b> for misc purchases</p>
+      <p class="row-meta">${money(spent)} of ${money(MISC_LIMIT)} spent</p>
+      <div class="goal-bar" aria-hidden="true"><span style="width:${Math.min(100, spent / MISC_LIMIT * 100)}%"></span></div>
+      <form class="add" data-form="misc"><input name="amount" type="number" inputmode="decimal" min="0.01" max="9999" step="0.01" required placeholder="$ spent" aria-label="Amount spent, in dollars" enterkeyhint="done"><button class="btn">Add</button>
+        ${w.misc.length ? `<button type="button" class="ghost" data-act="unspend">Remove last (${money(w.misc.at(-1))})</button>` : ''}</form></div>
+  </section>`;
+}
+function changeWeek(change) { const w = S.week = week(); change(w); save(); render(); }
 // Keeps Today at 3 while more is set for today, soonest first. Tasks moved out by hand come last, and only when
 // `all` is on: that's when a place has just opened up. `except` is the one that just made room.
 function fillToday(all, except) {
@@ -671,7 +699,7 @@ function tickDays() {
   if (n && el && el.dataset.id === n.id) el.textContent = nextText(n);
   if (document.hidden || !canRedraw()) return;
   const moved = tidyDays(); if (moved) save(true);
-  if (moved || nextUp()?.id !== $('#nextWhen')?.dataset.id) redraw();
+  if (moved || nextUp()?.id !== $('#nextWhen')?.dataset.id || ($('#week') && $('#week').dataset.start !== weekStart())) redraw();
 }
 
 function addTask(title, list, { goal = null, day = null, time = null, repeat = null } = {}) {
@@ -703,7 +731,7 @@ function morph(kind, id, draw) {
   const name = onNow => {
     const title = onNow ? $('#now-title') : cardTitle(id);
     const parts = { title, task: kind === 'stay' ? null : onNow ? $('.now') : title?.closest('li'), timer: kind === 'stay' && $('.timer, .focus'),
-      actions: kind === 'stay' && $('.now .actions'), stuck: kind === 'stay' && $('.stuck-link'), also: kind === 'stay' && $('#app > .section'), soonToday: $('#soonTodayBox'), soon: $('#soonBox'), later: $('#laterBox') };
+      actions: kind === 'stay' && $('.now .actions'), stuck: kind === 'stay' && $('.stuck-link'), also: kind === 'stay' && $('#app > .section'), week: $('#week'), soonToday: $('#soonTodayBox'), soon: $('#soonBox'), later: $('#laterBox') };
     document.querySelectorAll('[style*="view-transition-name"]').forEach(el => { el.style.viewTransitionName = ''; });
     for (const k in parts) if (parts[k]) parts[k].style.viewTransitionName = k;
     if (title) title.style.width = 'fit-content'; // so the title scales by its text, not by its box
@@ -900,6 +928,7 @@ function render() {
     </section>`;
   }
 
+  if (!t) html += weekHTML();
   const soonBox = (id, name, tasks) => tasks.length ? `<details class="later" id="${id}">
     <summary>${name} <span class="count">${tasks.length}</span></summary>
     <ul class="rows">${tasks.map(x => `<li class="row">
@@ -1118,6 +1147,8 @@ document.addEventListener('click', e => {
       if (!f.hidden) f.elements.min.select();
       break;
     }
+    case 'week': changeWeek(w => { w.used = w.used.includes(id) ? w.used.filter(k => k !== id) : [...w.used, id]; }); $(`[data-act="week"][data-id="${id}"]`).focus({ preventScroll: true }); break;
+    case 'unspend': changeWeek(w => { w.misc.pop(); }); $('#week-h').focus({ preventScroll: true }); break;
     case 'break': if (t) startTimer(breakFor(+t.timerMin), true); break;
     case 'swap': { // the choice can come from Later, or be gone if another device changed things
       $('#stuckDlg').close(); const x = find(id); if (!x || x.list === 'done') break;
@@ -1169,6 +1200,11 @@ document.addEventListener('submit', e => {
 document.addEventListener('submit', e => {
   const f = e.target.closest('[data-form="custom"]'); if (!f) return;
   e.preventDefault(); S.customMin = +f.elements.min.value; startTimer(S.customMin); // the browser has already checked it's a whole number from 1 to 180
+});
+document.addEventListener('submit', e => {
+  const f = e.target.closest('[data-form="misc"]'); if (!f) return;
+  e.preventDefault(); const cents = Math.round(f.elements.amount.value * 100); // the browser has already checked it's a real amount
+  changeWeek(w => { w.misc.push(cents); }); $('#week-h').focus({ preventScroll: true });
 });
 $('#dumpForm').addEventListener('submit', e => {
   e.preventDefault();
