@@ -15,7 +15,7 @@ A simple, easy-to-use task planner focused on the needs of people with symptoms 
 
 Most to-do apps get harder to open the longer you ignore them. This one is designed for ADHD, so it avoids that:
 
-- **Three tasks a day at most.** Everything else waits out of sight in Later.
+- **Three tasks in view at most.** Finish one and the next one set for today takes its place. Everything else waits out of sight.
 - **One task at a time.** Opening a task fills the screen with it, its first tiny step and a focus timer.
 - **No guilt.** No streaks and no red overdue piles. Missed tasks quietly move back to Later.
 - **Adding a task takes only a title.** Days, repeats and time goals are optional.

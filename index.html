@@ -636,6 +636,16 @@ function nextText(t) {
   if (t.day !== todayStr() || !t.time) return whenText(t).replace(/^T(?=o)/, 't');
   return left <= 0 ? `now, ${clockTime(t)}` : `in ${dur(Math.ceil(left / 60000))}, at ${clockTime(t)}`;
 }
+// Keeps Today at 3 while more is set for today, soonest first. Tasks moved out by hand come last, and only when
+// `all` is on: that's when a place has just opened up. `except` is the one that just made room.
+function fillToday(all, except) {
+  const added = [], waiting = upcoming().filter(t => t.day === todayStr() && t.id !== except && (all || !t.shelved)).sort((a, b) => !!a.shelved - !!b.shelved);
+  for (const t of waiting.slice(0, Math.max(0, TODAY_MAX - today().length))) {
+    added.push({ id: t.id, shelved: !!t.shelved }); t.list = 'today'; t.shelved = false;
+    S.tasks = S.tasks.filter(x => x !== t); S.tasks.push(t); // joins at the bottom of the list
+  }
+  return added;
+}
 // Brings today's tasks in and lets missed ones go back to Later. Returns whether anything moved.
 function tidyDays() {
   const now = todayStr(), missed = []; let moved = false;
@@ -645,8 +655,9 @@ function tidyDays() {
       t.day = t.time = null; moved = true;
       if (t.id === S.nowId) continue; // never pull away what's being worked on
       stopWork(t); t.list = 'later'; S.tasks = S.tasks.filter(x => x !== t); S.tasks.push(t); missed.push(t);
-    } else if (t.day === now && t.list === 'later' && !t.shelved && today().length < TODAY_MAX) { t.list = 'today'; moved = true; }
+    }
   }
+  if (fillToday().length) moved = true;
   if (missed.length) toast(missed.length === 1 ? `"${missed[0].title}" was for an earlier day. It's in Later now.` : `${missed.length} tasks from earlier days are in Later now.`);
   return moved;
 }
@@ -669,7 +680,7 @@ function addTask(title, list, { goal = null, day = null, time = null, repeat = n
   if (day) list = 'later'; // tidyDays brings it into Today if that's its day
   if (list === 'today' && today().length >= TODAY_MAX) { list = 'later'; toast('Today already has 3, so this went to Later.'); }
   S.tasks.push({ id: uid(), title, step: '', area: null, goal, spent: 0, ...when, time, list, created: Date.now(), startedAt: null, doneAt: null });
-  if (day) { tidyDays(); const t = S.tasks.at(-1); if (t.list === 'later') toast(`Saved for ${whenText(t).replace(/^T(?=o)/, 't')}.`); }
+  if (day) { const t = S.tasks.at(-1); tidyDays(); if (t.list === 'later') toast(`Saved for ${whenText(t).replace(/^T(?=o)/, 't')}.`); }
   save(); return true;
 }
 function moveTo(id, list) {
@@ -784,11 +795,12 @@ function redraw() {
 function complete(t) {
   const { id, repeat } = t, wasNow = S.nowId === id;
   endTimer(t); t.list = 'done'; t.doneAt = Date.now(); if (wasNow) S.nowId = null;
-  const next = addNext(t); save();
+  const next = addNext(t), added = fillToday(true); save();
   toast(next ? `Done. Nice work. Next one: ${dayName(next.day).replace(/^T(?=o)/, 't')}.` : 'Done. Nice work.', () => {
     const x = find(id); if (!x) return;
     x.list = 'today'; x.doneAt = null; if (repeat) x.repeat = repeat; if (wasNow && !nowTask()) S.nowId = id;
     if (next) S.tasks = S.tasks.filter(y => y.id !== next.id);
+    for (const { id: a, shelved } of added) { const y = find(a); if (y?.list === 'today' && a !== S.nowId && today().length > TODAY_MAX) { y.list = 'later'; y.shelved = shelved; } }
     save(); render(); toast('Back in Today.');
   });
 }
@@ -1182,7 +1194,7 @@ $('#editForm').addEventListener('submit', e => {
   const day = t.day;
   if (day !== was) { // a new day decides where the task lives
     t.shelved = false;
-    if (day > todayStr() && t.list === 'today') { stopWork(t); t.list = 'later'; if (S.nowId === t.id) S.nowId = null; }
+    if (day > todayStr() && t.list === 'today') { stopWork(t); t.list = 'later'; if (S.nowId === t.id) S.nowId = null; fillToday(true); }
   }
   t.time = time || null; tidyDays();
   save(); render(); $('#editDlg').close();
@@ -1192,12 +1204,13 @@ $('#fMove').addEventListener('click', () => {
   const to = t.list === 'today' ? 'later' : 'today';
   if (to === 'today' && today().length >= TODAY_MAX) { $('#editDlg').close(); openRoom(editingId); return; }
   $('#editDlg').close(); moveTo(editingId, to);
+  if (to === 'later' && fillToday(true, editingId).length) { save(); render(); }
   toast(to === 'later' ? 'Moved to Later.' : 'Moved to today.');
 });
 $('#fDelete').addEventListener('click', () => {
   if (!deleteArmed) { deleteArmed = true; $('#fDelete').textContent = 'Tap again to delete'; return; }
   S.tasks = S.tasks.filter(t => t.id !== editingId); if (S.nowId === editingId) S.nowId = null;
-  save(); render(); $('#editDlg').close(); toast('Deleted.');
+  fillToday(true); save(); render(); $('#editDlg').close(); toast('Deleted.');
 });
 
 $('#themeSeg').addEventListener('click', e => {
