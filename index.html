@@ -96,6 +96,9 @@ kbd {
 .hero { display: flex; flex-direction: column; min-height: 11rem; margin-top: .5rem; overflow: hidden; }
 .hero p { margin: 0; color: var(--muted); }
 .hero .now-title { margin-top: .15rem; font-size: clamp(2.1rem, 8.6vw, 3.1rem); }
+.hero .streaks { margin-top: .5rem; }
+.streaks span { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.streaks b { color: var(--ink); font-weight: 600; }
 .hero-foot { display: flex; align-items: flex-end; justify-content: space-between; gap: 1rem; margin-top: auto; }
 .hero-foot p { flex: none; padding-bottom: 1.1rem; font-variant-numeric: tabular-nums; }
 .climb { flex: 0 1 auto; min-width: 0; max-width: 64%; height: auto; display: block; fill: #fff; } /* the day as the logo's climb: one step per task */
@@ -593,6 +596,14 @@ const today = () => S.tasks.filter(t => t.list === 'today');
 const later = () => S.tasks.filter(t => t.list === 'later' && !hasDay(t)).reverse();
 const upcoming = () => S.tasks.filter(t => t.list === 'later' && hasDay(t)).sort((a, b) => atTime(a) - atTime(b));
 const nowTask = () => S.tasks.find(t => t.id === S.nowId && t.list === 'today');
+// Streaks: days with something finished in a life area, worked out from the finished tasks. One day off doesn't end one; two in a row do, and nothing is said about it.
+function streak(area) {
+  const days = new Set(S.tasks.filter(t => t.list === 'done' && t.doneAt && t.area === area).map(t => new Date(t.doneAt).toLocaleDateString('en-CA')));
+  let n = 0;
+  for (let i = 0, off = 0; off < 2; i++) if (days.has(dayStr(-i))) { n++; off = 0; } else if (i) off++; // today isn't over, so it never counts as a day off
+  return n;
+}
+const streakText = area => { const n = area ? streak(area) : 0; return n > 1 ? `${n}-day streak` : ''; };
 const areaName = id => S.areas.find(a => a.id === id)?.name || '';
 const find = id => S.tasks.find(t => t.id === id);
 
@@ -807,12 +818,12 @@ function tickDays() {
   if (moved || nextUp()?.id !== $('#nextWhen')?.dataset.id || ($('#week') && $('#week').dataset.start !== weekStart())) redraw();
 }
 
-function addTask(title, list, { goal = null, day = null, time = null, repeat = null } = {}) {
+function addTask(title, list, { goal = null, day = null, time = null, repeat = null, area = null } = {}) {
   title = title.trim(); if (!title) return false;
   const when = { day }; setRepeat(when, repeat); day = when.day;
   if (day) list = 'later'; // tidyDays brings it into Today if that's its day
   if (list === 'today' && today().length >= TODAY_MAX) { list = 'later'; day ||= todayStr(); } // waits in Coming up today until there's room
-  S.tasks.push({ id: uid(), title, step: '', area: null, goal, spent: 0, ...when, day, time, list, created: Date.now(), startedAt: null, doneAt: null });
+  S.tasks.push({ id: uid(), title, step: '', area, goal, spent: 0, ...when, day, time, list, created: Date.now(), startedAt: null, doneAt: null });
   if (day) { const t = S.tasks.at(-1); tidyDays(); if (t.list === 'later') toast(t.day === todayStr() ? "Saved. It joins today when there's room." : `Saved for ${whenText(t).replace(/^T(?=o)/, 't')}.`); }
   save(); return true;
 }
@@ -940,8 +951,9 @@ function redraw() {
 // Marks a task done. The message offers Undo, since one tap is easy to do by accident.
 function complete(t) {
   const { id, repeat } = t, wasNow = S.nowId === id;
-  const x = extraMin(timerOf(t)), well = `Done. Nice work.${x ? ` You did ${dur(x)} extra.` : ''}`;
+  const x = extraMin(timerOf(t)), before = streak(t.area);
   endTimer(t); t.list = 'done'; t.doneAt = Date.now(); if (wasNow) S.nowId = null;
+  const well = `Done. Nice work.${x ? ` You did ${dur(x)} extra.` : ''}${streak(t.area) > before && streakText(t.area) ? ` ${areaName(t.area)}: ${streakText(t.area)}.` : ''}`;
   const next = addNext(t), added = fillToday(true); save();
   toast(next ? `${well} Next one: ${dayName(next.day).replace(/^T(?=o)/, 't')}.` : well, () => {
     const x = find(id); if (!x) return;
@@ -1002,7 +1014,7 @@ function render() {
   if (t) {
     html += `${nextHTML}<section class="now" aria-labelledby="now-title">
       <h1 class="now-title${t.title.length > 60 ? ' long' : ''}" id="now-title" tabindex="-1"><span class="sr-only">Now: </span>${esc(t.title)}</h1>
-      ${t.area ? `<span class="area-tag">${esc(areaName(t.area))}</span>` : ''}
+      ${t.area ? `<span class="area-tag">${esc([areaName(t.area), streakText(t.area)].filter(Boolean).join(', '))}</span>` : ''}
       ${t.step
         ? `<div class="step"><p class="step-label">First tiny step</p><p class="step-text">${esc(t.step)}</p></div>`
         : `<div><button class="ghost step-add" data-act="edit" data-id="${esc(t.id)}" data-focus="fStep">Add a first tiny step</button></div>`}
@@ -1028,6 +1040,7 @@ function render() {
 
   function listHTML() {
     const lat = later(), soon = upcoming(), soonToday = soon.filter(x => x.day === todayStr()), soonLater = soon.filter(x => x.day !== todayStr());
+    const streaks = S.areas.filter(a => streakText(a.id)).sort((a, b) => streak(b.id) - streak(a.id)).slice(0, 2); // the two longest
     const left = list.length + soonToday.length, total = doneToday + left;
     const head = active ? "You're on it" : list.length ? 'Pick one to start' : doneToday ? 'Today is clear' : "What's one thing for today?";
     const row = x => `<li><button class="row-main" data-act="edit" data-id="${esc(x.id)}"><span class="row-title">${esc(x.title)}</span>${meta(x)}</button>
@@ -1037,6 +1050,7 @@ function render() {
       <section class="hero" aria-labelledby="now-title">
         <p>${new Date().toLocaleDateString(undefined, { weekday: 'long', month: 'long', day: 'numeric' })}</p>
         <h1 class="now-title" id="now-title" tabindex="-1">${head}</h1>
+        ${streaks.length ? `<p class="streaks">${streaks.map(a => `<span><b>${streakText(a.id)}</b> ${esc(a.name)}</span>`).join('')}</p>` : ''}
         <div class="hero-foot"><p>${!total ? '' : doneToday ? `${doneToday} of ${total} done` : `${total} for today`}</p>${climb(doneToday, total)}</div>
       </section>
       ${nextHTML}
@@ -1108,7 +1122,7 @@ function panel(key, k, d) {
 function optsHTML(key, enter) {
   const d = drafts[key], open = openOpt[key], show = k => k && open === k ? `<div class="panel${enter ? ' enter' : ''}" role="group" aria-label="${OPT[k]}">${panel(key, k, d)}</div>` : '';
   if (key === 'edit') return Object.keys(OPT).map(k => { const v = optText(d, k); return `<button type="button" class="opt-row${v ? ' set' : ''}" data-opt="${k}" aria-expanded="${open === k}">${icon(k)}<span>${OPT[k]}</span><span class="opt-val">${esc(v || (k === 'repeat' ? 'Never' : 'None'))}</span>${icon('down', 'turn')}</button>${show(k)}`; }).join('');
-  return `<div class="opts-chips">${['day', 'repeat', 'goal'].map(k => { const v = optText(d, k); return `<button type="button" class="chip${v ? ' set' : ''}" data-opt="${k}" aria-expanded="${open === k}" ${v ? `aria-label="${OPT[k]}: ${esc(v)}"` : ''}>${icon(k)}${esc(v || { day: 'Day', repeat: 'Repeat', goal: 'Goal' }[k])}</button>`; }).join('')}</div>${show(open)}`;
+  return `<div class="opts-chips">${['day', 'repeat', 'goal', 'area'].map(k => { const v = optText(d, k); return `<button type="button" class="chip${v ? ' set' : ''}" data-opt="${k}" aria-expanded="${open === k}" ${v ? `aria-label="${OPT[k]}: ${esc(v)}"` : ''}>${icon(k)}${esc(v || { day: 'Day', repeat: 'Repeat', goal: 'Goal', area: 'Area' }[k])}</button>`; }).join('')}</div>${show(open)}`;
 }
 function drawOpts(key, enter = false) {
   const host = $(`[data-opts="${key}"]`), a = document.activeElement, had = host.contains(a) && a.dataset;
@@ -1326,8 +1340,8 @@ document.querySelectorAll('dialog').forEach(d => d.addEventListener('click', e =
 document.addEventListener('submit', e => {
   const f = e.target.closest('[data-form="add"]'); if (!f) return;
   e.preventDefault();
-  const where = f.dataset.list, wasNowEmpty = !today().length, { day, time, repeat, goal } = drafts[f.dataset.key];
-  if (addTask(f.elements.title.value, where, { goal, day, time, repeat })) {
+  const where = f.dataset.list, wasNowEmpty = !today().length, { day, time, repeat, goal, area } = drafts[f.dataset.key];
+  if (addTask(f.elements.title.value, where, { goal, day, time, repeat, area })) {
     render();
     // Keep typing in the same box (it was re-rendered).
     const box = [...document.querySelectorAll(`[data-form="add"][data-list="${where}"] input[name="title"]`)].pop()

@@ -19,7 +19,7 @@ Most to-do apps get harder to open the longer you ignore them. This one is desig
 
 - **Three tasks in view at most.** Finish one and the next one set for today takes its place. Everything else waits out of sight.
 - **One task at a time.** Opening a task fills the screen with it, its first tiny step and a focus timer.
-- **No guilt.** No streaks and no red overdue piles. Missed tasks quietly move back to Later.
+- **No guilt.** No red overdue piles, and streaks by life area survive a day off. Missed tasks quietly move back to Later.
 - **Adding a task takes only a title.** Days, repeats and time goals are optional.
 
 The logo is a small first step in front of a big climb. The step carries the color, because that's the part to do now.
