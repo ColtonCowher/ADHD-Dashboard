@@ -28,6 +28,7 @@ The logo is a small first step in front of a big climb. The step carries the col
 
 - Weekly spending limits: your own count or dollar limits, starting fresh every Monday
 - Focus timers you can pause, with break prompts, plus time goals that fill as you focus
+- Extra time counts when you keep going past the timer, with an easy fix if you forgot to stop it
 - "I'm stuck" help: do just two minutes, make the task smaller, or swap it
 - Days, times and repeating tasks that never pile up
 - Brain dump for catching stray thoughts, sorted later

@@ -164,6 +164,8 @@ kbd {
 .btn:disabled { opacity: .5; cursor: default; }
 .on-it { margin: 1rem 0 0; color: var(--accent); font-weight: 600; }
 
+.links { max-width: 36rem; display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0 1rem; }
+.links .stuck-link { padding-inline: 0; }
 .stuck-link { margin-top: .5rem; padding-left: 0; color: var(--accent); }
 .focus { display: grid; grid-template-columns: repeat(4, 1fr); gap: .5rem; margin-top: 1.5rem; max-width: 26rem; color: var(--muted); }
 .focus > span, .focus .add { grid-column: 1 / -1; }
@@ -503,6 +505,16 @@ dialog.dump-dlg { margin-top: 12vh; animation: none; }
     <div class="way" style="border:0"><ul class="rows" id="roomList"></ul></div>
     <div class="dlg-actions"><button class="btn quiet" type="button" data-act="close">Cancel</button></div>
   </div>
+</dialog>
+
+<dialog id="fixDlg" aria-labelledby="fixHead">
+  <form class="dlg" id="fixForm" novalidate>
+    <h2 id="fixHead" tabindex="-1" autofocus style="outline:0">How long did you really do?</h2>
+    <p id="fixNote"></p>
+    <div class="opts"><div class="grid" id="fixGrid" style="--cols:4"></div>
+      <div class="read"><input id="fixInput" autocomplete="off" enterkeyhint="done" placeholder="Like 1h 20m" aria-label="Time you really did, like 1h 20m"></div></div>
+    <div class="dlg-actions"><button class="btn primary" type="submit">Save</button><button class="btn quiet" type="button" data-act="close">Cancel</button></div>
+  </form>
 </dialog>
 
 <dialog id="limDlg" aria-labelledby="limHead">
@@ -848,25 +860,28 @@ const back = () => history.state?.now ? history.back() : goHome();
 const leftNow = () => { if (history.state?.now) history.back(); }; // the screen already changed: just drop the history step
 addEventListener('popstate', e => { if (!e.state?.now) goHome(); });
 function pick(id) {
-  const prev = nowTask(); if (prev && prev.id !== id) stopWork(prev);
+  const prev = nowTask(); if (prev && prev.id !== id) { const tm = timerOf(prev); stopWork(prev); if (extraMin(tm)) counted(prev, tm); }
   S.nowId = id; home = false; save(); if (!history.state?.now) history.pushState({ now: 1 }, '');
   morph('open', id, () => { render(); toTop(); });
 }
 function notNow() {
   const t = nowTask(); if (!t) return;
-  stopWork(t); S.nowId = null; save(); leftNow();
+  const tm = timerOf(t); stopWork(t); S.nowId = null; save(); leftNow();
   morph('close', t.id, () => { render(); toTop(); });
-  toast('Back in Today. Pick whatever feels doable.');
+  counted(t, tm) || toast('Back in Today. Pick whatever feels doable.');
 }
 // A timer is stored on the task as its end time, so it survives a reload and shows on every device.
 // While paused, timerPaused holds the ms that were left, and resuming sets a new end time.
+// A focus timer keeps counting after its end (extra) until it's stopped; a break just ends.
 function timerOf(t) {
   if (!t?.startedAt || !t.timerEnd) return null;
   const min = +t.timerMin || 1;
-  return { min, brk: !!t.timerBreak, paused: !!t.timerPaused, left: Math.min(min * 60000, Math.max(0, +t.timerPaused || t.timerEnd - Date.now())) };
+  const brk = !!t.timerBreak, left = +t.timerPaused || t.timerEnd - Date.now(); // below zero once the time is up
+  return { min, brk, paused: !!t.timerPaused, left: Math.min(min * 60000, Math.max(0, left)), extra: brk ? 0 : Math.min(864e5, Math.max(0, -left)) }; // extra stops at a day
 }
 // Time goals (minutes) are filled by focus timers. t.spent holds finished ones in ms; a timer still on the task is added live.
-const spentNow = t => { const tm = timerOf(t); return (+t.spent || 0) + (tm && !tm.brk ? tm.min * 60000 - tm.left : 0); };
+const ran = tm => tm && !tm.brk ? tm.min * 60000 - tm.left + tm.extra : 0; // ms of focus on this timer
+const spentNow = t => (+t.spent || 0) + ran(timerOf(t));
 function endTimer(t) { t.spent = Math.round(spentNow(t)); t.timerEnd = t.timerPaused = null; } // call before a timer is cleared or replaced
 function stopWork(t) { endTimer(t); t.startedAt = null; }
 const dur = m => { const h = Math.floor(m / 60), r = m % 60; return !h ? `${r} min` : !r ? (h === 1 ? '1 hour' : `${h} hours`) : `${h} hr ${r} min`; };
@@ -878,8 +893,9 @@ function startTimer(min, brk = false) {
   save(); morph('stay', t.id, () => { render(); $('#now-title').focus({ preventScroll: true }); });
 }
 function pauseTimer() { // pauses, or carries on from where it stopped
-  const t = nowTask(), tm = timerOf(t); if (!tm?.left) return;
-  if (tm.paused) { t.timerEnd = myTimer = Date.now() + tm.left; t.timerPaused = null; } else t.timerPaused = tm.left;
+  const t = nowTask(), tm = timerOf(t); if (!tm || (tm.brk && !tm.left)) return;
+  const left = tm.left - tm.extra;
+  if (tm.paused) { t.timerEnd = myTimer = Date.now() + left; t.timerPaused = null; } else t.timerPaused = left || -1; // 0 would mean not paused
   save(); render(); $('[data-act="pause"]')?.focus({ preventScroll: true });
 }
 let audio, rungFor = null, myTimer = null;
@@ -895,16 +911,24 @@ function chime() { // two soft notes
   });
 }
 const clock = ms => { const s = Math.ceil(ms / 1000); return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`; };
+const extraClock = tm => { const s = Math.floor(tm.extra / 1000), h = Math.floor(s / 3600), two = x => String(x).padStart(2, '0'); return `+${h ? `${h}:${two(Math.floor(s / 60) % 60)}` : Math.floor(s / 60)}:${two(s % 60)}`; };
+const clockText = tm => tm.left || tm.brk ? clock(tm.left) : extraClock(tm);
+const extraMin = tm => Math.floor((tm?.extra || 0) / 60000);
+// Said when a focus timer is stopped, with a way to correct it in case it was left running.
+function counted(t, tm) {
+  const was = ran(tm), m = Math.floor(was / 60000), x = extraMin(tm); if (!m) return false;
+  toast(`Counted ${dur(m)}${x ? `, ${dur(x)} of it extra` : ''}.`, () => openFix(t.id, was), 'Fix time'); return true;
+}
 const breakFor = min => min >= 90 ? 15 : min > 25 ? 10 : 5;
 const mins = n => n === 1 ? '1 minute' : `${n} minutes`;
-const discLeft = tm => `${tm.left / (tm.min * 60000) * 100}%`;
-const tabTitle = tm => { document.title = !tm ? 'Today' : tm.left ? `${tm.paused ? 'Paused ' : ''}${clock(tm.left)} ${tm.brk ? 'break' : 'left'}` : tm.brk ? "Break's over" : "Time's up"; };
+const discLeft = tm => `${Math.min(1, (tm.left || tm.extra) / (tm.min * 60000)) * 100}%`; // empties, then fills again with extra time
+const tabTitle = tm => { document.title = !tm ? 'Today' : tm.left ? `${tm.paused ? 'Paused ' : ''}${clock(tm.left)} ${tm.brk ? 'break' : 'left'}` : tm.brk ? "Break's over" : `${tm.paused ? 'Paused ' : ''}${extraClock(tm)} extra`; };
 function tick() {
   const el = $('#clock'), t = nowTask(), tm = timerOf(t); if (!el || !tm) return;
-  el.textContent = clock(tm.left); $('#disc')?.style.setProperty('--left', discLeft(tm)); tabTitle(tm);
+  el.textContent = clockText(tm); $('#disc')?.style.setProperty('--left', discLeft(tm)); tabTitle(tm);
   if (+t.goal && !home) { $('#goalText').textContent = goalText(t); $('#goalBar').style.width = goalPct(t); }
-  if (tm.left) return;
-  if (rungFor !== t.timerEnd) { rungFor = t.timerEnd; if (myTimer === t.timerEnd) chime(); /* only on the device that started it */ toast(tm.brk ? "Break's over." : `That's ${mins(tm.min)}.`); }
+  if (tm.left || el.dataset.over) return; // over: already on screen as extra time
+  if (rungFor !== t.timerEnd) { rungFor = t.timerEnd; if (myTimer === t.timerEnd) chime(); /* only on the device that started it */ toast(tm.brk ? "Break's over." : `That's ${mins(tm.min)}. Extra time counts too.`); }
   if (canRedraw()) redraw();
 }
 // Redrawing would wipe a half-typed task or an open dialog, so wait until they're finished.
@@ -916,9 +940,10 @@ function redraw() {
 // Marks a task done. The message offers Undo, since one tap is easy to do by accident.
 function complete(t) {
   const { id, repeat } = t, wasNow = S.nowId === id;
+  const x = extraMin(timerOf(t)), well = `Done. Nice work.${x ? ` You did ${dur(x)} extra.` : ''}`;
   endTimer(t); t.list = 'done'; t.doneAt = Date.now(); if (wasNow) S.nowId = null;
   const next = addNext(t), added = fillToday(true); save();
-  toast(next ? `Done. Nice work. Next one: ${dayName(next.day).replace(/^T(?=o)/, 't')}.` : 'Done. Nice work.', () => {
+  toast(next ? `${well} Next one: ${dayName(next.day).replace(/^T(?=o)/, 't')}.` : well, () => {
     const x = find(id); if (!x) return;
     x.list = 'today'; x.doneAt = null; if (repeat) x.repeat = repeat; if (wasNow && !nowTask()) S.nowId = id;
     if (next) S.tasks = S.tasks.filter(y => y.id !== next.id);
@@ -986,18 +1011,18 @@ function render() {
         ${brk
           ? `<button class="btn primary" data-act="start">Back to it</button><button class="btn" data-act="done">Done</button>`
           : t.startedAt
-          ? `<button class="btn primary" data-act="done">Done</button>${longOver ? `<button class="btn" data-act="break">Take a break</button>` : ''}${over ? `<button class="btn" data-act="start">Keep going</button>` : ''}`
+          ? `<button class="btn primary" data-act="done">Done</button>${longOver ? `<button class="btn" data-act="break">Take a break</button>` : ''}`
           : `<button class="btn primary" data-act="start">Start</button><button class="btn" data-act="done">Done</button>`}
         ${longOver ? '' : `<button class="btn quiet" data-act="notnow">${over && !brk ? 'Stop here' : 'Not now'}</button>`}
       </div>
-      ${tm && !over ? `<div class="timer${tm.paused ? ' paused' : ''}"><div class="disc" id="disc" style="--left:${discLeft(tm)}" aria-hidden="true"></div>
-          <div><p class="clock" id="clock">${clock(tm.left)}</p><p>${brk ? 'left of your break' : `left of ${mins(tm.min)}`}${tm.paused ? ', paused' : ''}</p>
+      ${tm && !(over && brk) ? `<div class="timer${tm.paused ? ' paused' : ''}"><div class="disc" id="disc" style="--left:${discLeft(tm)}" aria-hidden="true"></div>
+          <div><p class="clock" id="clock" ${over ? 'data-over="1"' : ''}>${clockText(tm)}</p><p>${brk ? 'left of your break' : over ? `extra, after ${mins(tm.min)}` : `left of ${mins(tm.min)}`}${tm.paused ? ', paused' : ''}</p>
           <div class="timer-acts"><button class="btn" data-act="pause">${tm.paused ? 'Resume' : 'Pause'}</button>${brk ? '' : `<button class="ghost" data-act="start">Stop timer</button>`}</div></div></div>`
-        : over ? `<p class="on-it">${brk ? "Break's over. Ready when you are." : longOver ? `You did ${mins(tm.min)}. Good time for a ${breakFor(tm.min)}-minute break.` : `You did ${mins(tm.min)}. Keep going or stop here, both count.`}</p>`
+        : over ? `<p class="on-it">Break's over. Ready when you are.</p>`
         : t.startedAt ? `<p class="on-it">You're on it.</p>` : ''}
       ${!tm || (over && brk) ? `<div class="focus" role="group" aria-label="Focus timer"><span>Focus for how many minutes?</span>${FOCUS_MIN.map(m => `<button class="btn" data-act="focus" data-min="${m}" aria-label="${m} minutes">${m}</button>`).join('')}<button class="btn" data-act="custom" aria-expanded="false">Custom</button>
         <form class="add" data-form="custom" hidden><input name="min" type="number" inputmode="numeric" min="1" max="180" required value="${+S.customMin || ''}" placeholder="1 to 180" aria-label="Minutes" enterkeyhint="go"><button class="btn primary">Start</button></form></div>` : ''}
-      ${brk ? '' : `<button class="ghost stuck-link" data-act="stuck">I'm stuck</button>`}
+      ${brk ? '' : `<div class="links"><button class="ghost stuck-link" data-act="stuck">I'm stuck</button>${tm ? `<button class="ghost stuck-link" data-act="forgot">I forgot to stop the timer</button>` : ''}</div>`}
     </div></section>`;
   } else html = listHTML();
 
@@ -1016,7 +1041,7 @@ function render() {
       </section>
       ${nextHTML}
       <ul class="sheet pick-list">${list.map(x => `<li>${tickBox(x)}
-        <button class="pick" data-act="pick" data-id="${esc(x.id)}"><span class="pick-title">${esc(x.title)}</span>${x === active ? `<span class="live">${!tm ? 'Started' : !tm.left ? (brk ? "Break's over" : "Time's up") : `<span id="clock">${clock(tm.left)}</span> ${brk ? 'left of your break' : 'left'}${tm.paused ? ', paused' : ''}`}</span>` : ''}${meta(x)}</button>
+        <button class="pick" data-act="pick" data-id="${esc(x.id)}"><span class="pick-title">${esc(x.title)}</span>${x === active ? `<span class="live">${!tm ? 'Started' : over && brk ? "Break's over" : `<span id="clock" ${over ? 'data-over="1"' : ''}>${clockText(tm)}</span> ${brk ? 'left of your break' : over ? 'extra' : 'left'}${tm.paused ? ', paused' : ''}`}</span>` : ''}${meta(x)}</button>
         ${editBtn(x)}</li>`).join('')}<li class="add-row">${addForm('today', 'Add a task for today')}</li></ul></div>
       <div class="no-day" data-part="up">${group('Later, no day set', lat, addForm('later', 'Add to Later'))}</div>
     </div>
@@ -1168,6 +1193,28 @@ function openStuck() {
   $('#stuckDlg').showModal();
 }
 // Today is full: ask which of its tasks makes room for this one.
+// "I forgot to stop the timer". `was` is the ms already counted if the timer has been stopped; without it, it's still on.
+let fixing = null;
+function openFix(id, was) {
+  const t = find(id), tm = timerOf(t), ms = was ?? ran(tm); if (!t || (was == null && (!tm || tm.brk))) return;
+  const total = Math.floor(ms / 60000), plan = +t.timerMin || total;
+  fixing = { id, was };
+  $('#fixNote').textContent = `The timer ran for ${dur(total)} on "${t.title}". Pick a time or type your own.`;
+  $('#fixGrid').innerHTML = [0, ...new Set([5, 10, 15, 20, 30, 45, 60, 90, 120, 180, plan].filter(m => m <= total).sort((a, b) => a - b))]
+    .map(m => `<button type="button" data-act="fixset" data-id="${m}">${!m ? 'None' : m % 30 ? `${m}m` : shortDur(m)}</button>`).join('');
+  $('#fixInput').value = dur(Math.min(plan, total)); $('#fixInput').setCustomValidity(''); markFix();
+  $('#fixDlg').showModal();
+}
+const fixMin = () => { const s = $('#fixInput').value; return /^\s*0\s*(m\w*)?\s*$/i.test(s) ? 0 : parseDur(s); };
+function markFix() { const m = fixMin(); document.querySelectorAll('#fixGrid button').forEach(b => b.setAttribute('aria-pressed', m === +b.dataset.id)); }
+function saveFix() {
+  const { id, was } = fixing, t = find(id), m = fixMin(), el = $('#fixInput');
+  if (m == null) { el.setCustomValidity('Try something like 45 min or 1h 20m, up to 24 hours.'); el.reportValidity(); return; }
+  $('#fixDlg').close(); if (!t) return;
+  if (was == null) t.timerEnd = t.timerPaused = null; // drops the running time, so only the corrected time counts
+  t.spent = Math.max(0, (+t.spent || 0) - (was || 0)) + m * 60000;
+  save(); render(); toast(m ? `Fixed. Counted ${dur(m)}.` : 'Fixed. Nothing counted.');
+}
 function openRoom(id) {
   const t = find(id); if (!t || t.list !== 'later') return;
   $('#roomNote').textContent = `"${t.title}" will take its place in Today.`;
@@ -1207,9 +1254,9 @@ function renderAreas() {
 }
 
 let toastTimer;
-function toast(msg, undo) {
+function toast(msg, undo, label = 'Undo') {
   const el = $('#toast'); el.textContent = msg; el.classList.add('show');
-  if (undo) { const b = document.createElement('button'); b.textContent = 'Undo'; b.onclick = undo; el.append(b); }
+  if (undo) { const b = document.createElement('button'); b.textContent = label; b.onclick = undo; el.append(b); }
   clearTimeout(toastTimer); toastTimer = setTimeout(() => el.classList.remove('show'), undo ? 7000 : 3200);
 }
 
@@ -1219,7 +1266,7 @@ document.addEventListener('click', e => {
   const id = b.dataset.id, t = nowTask();
   switch (b.dataset.act) {
     case 'pick': pick(id); break;
-    case 'start': if (!t) break; endTimer(t); t.startedAt = Date.now(); save(); morph('stay', t.id, () => { render(); $('[data-act="done"]')?.focus({ preventScroll: true }); }); break;
+    case 'start': if (!t) break; counted(t, timerOf(t)); endTimer(t); t.startedAt = Date.now(); save(); morph('stay', t.id, () => { render(); $('[data-act="done"]')?.focus({ preventScroll: true }); }); break;
     case 'done': finish(); break;
     case 'home': back(); break;
     case 'tick': quickDone(b); break;
@@ -1228,6 +1275,8 @@ document.addEventListener('click', e => {
     case 'two': $('#stuckDlg').close(); startTimer(2); break;
     case 'focus': startTimer(+b.dataset.min); break;
     case 'pause': pauseTimer(); break;
+    case 'forgot': if (t) openFix(t.id); break;
+    case 'fixset': $('#fixInput').value = b.textContent === 'None' ? '0 min' : dur(+id); $('#fixInput').setCustomValidity(''); markFix(); break;
     case 'custom': { // shows or hides the box for your own number of minutes
       const f = $('[data-form="custom"]'); f.hidden = !f.hidden; b.setAttribute('aria-expanded', !f.hidden);
       if (!f.hidden) f.elements.min.select();
@@ -1240,7 +1289,7 @@ document.addEventListener('click', e => {
     case 'limdel': readLimits(); limDraft.splice(+id, 1); drawLimits(); $('#limHead').focus(); break;
     case 'limtype': readLimits(); limDraft[id].type = b.dataset.type; drawLimits(); document.querySelector(`[data-act="limtype"][data-id="${id}"][data-type="${b.dataset.type}"]`).focus(); break;
     case 'view': view = id; showTab(false); scrollTo(0, 0); break; // no redraw, so a half-typed task stays
-    case 'break': if (t) startTimer(breakFor(+t.timerMin), true); break;
+    case 'break': if (t) startTimer(breakFor(Math.floor(ran(timerOf(t)) / 60000)), true); break; // extra time earns a longer one
     case 'swap': { // the choice can come from Later, or be gone if another device changed things
       $('#stuckDlg').close(); const x = find(id); if (!x || x.list === 'done') break;
       if (x.list === 'later') { if (today().length >= TODAY_MAX) break; x.list = 'today'; }
@@ -1297,6 +1346,8 @@ document.addEventListener('submit', e => {
   e.preventDefault(); const cents = Math.round(f.elements.amount.value * 100); // the browser has already checked it's a real amount
   changeWeek(log => { (log[f.dataset.id] ||= []).push(cents); }); $('#week-h').focus({ preventScroll: true });
 });
+$('#fixForm').addEventListener('submit', e => { e.preventDefault(); saveFix(); });
+$('#fixInput').addEventListener('input', e => { e.target.setCustomValidity(''); markFix(); });
 $('#limForm').addEventListener('submit', e => { e.preventDefault(); saveLimits(); });
 $('#limForm').addEventListener('input', e => e.target.setCustomValidity(''));
 $('#dumpForm').addEventListener('submit', e => {
